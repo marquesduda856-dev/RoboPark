@@ -1,0 +1,71 @@
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.card-lab {
+  background: var(--bg-card);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(10, 60, 80, 0.05);
+  padding: 16px;
+  min-width: 0;
+}
+
+.card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-topo h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.card-lab p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--texto-suave);
+  white-space: pre-line;
+}
+
+.barra-ocupacao {
+  height: 8px;
+  margin: 12px 0;
+  border-radius: 9px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.barra {
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  background: linear-gradient(90deg, var(--pri), var(--pri2));
+}
+
+.barra-ocupacao + p {
+  margin-top: 0;
+  font-size: 13px;
+}
+
+.btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--texto);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.btn:hover { background: var(--hover); }
+
+@media (max-width: 640px) {
+  .cards { grid-template-columns: 1fr; }
+}

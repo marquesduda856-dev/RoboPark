@@ -1,0 +1,8 @@
+services:
+  app:
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+  db:
+    ports:
+      - "127.0.0.1:3309:3306"

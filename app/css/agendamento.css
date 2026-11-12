@@ -1,0 +1,28 @@
+.form-agendamento { display: grid; gap: 12px; margin-top: 12px; }
+.form-agendamento label { display: block; }
+.form-agendamento input[type="text"],
+.form-agendamento select {
+  display: block; width: 100%; margin-top: 4px;
+  border: 1px solid var(--borda); background: var(--bg-card); color: var(--texto);
+  border-radius: 10px; padding: 8px 10px; font: inherit;
+}
+.form-agendamento input[type="text"]:focus,
+.form-agendamento select:focus { outline: 3px solid var(--acento); }
+.form-agendamento fieldset { border: 0; min-width: 0; }
+.form-agendamento legend { font-size: 14px; }
+.form-subtitulo { color: var(--texto-suave); margin-top: 4px; }
+
+.campos-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .campos-2 { grid-template-columns: 1fr; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip-dia {
+  border: 1px solid var(--borda); border-radius: 10px;
+  padding: 6px 10px; font-size: 13px;
+}
+.chip-dia:has(input:disabled) { opacity: .45; }
+.chips-equip { gap: 12px; }
+.chips-equip label { font-size: 14px; }
+.chips-equip label:has(input:disabled) { opacity: .45; }
+
+.form-agendamento .btn-primario { width: 100%; padding: 12px 14px; }

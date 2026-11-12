@@ -1,0 +1,597 @@
+:root {
+  --erro: #d6333a;
+  --erro-bg: #fde8e9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --erro: #ff7a80;
+    --erro-bg: #3d1417;
+  }
+}
+
+:root[data-theme="dark"] {
+  --erro: #ff7a80;
+  --erro-bg: #3d1417;
+}
+
+.aviso {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.aviso-ok {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.aviso-erro {
+  background: var(--erro-bg);
+  border-color: var(--erro);
+}
+
+.agenda-erro h2 {
+  font-size: 1.2rem;
+  margin-bottom: 6px;
+}
+
+.agenda-erro p {
+  color: var(--texto-suave);
+}
+
+.agenda-erro-tecnico {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.agenda-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 16px;
+  align-items: start;
+}
+
+.agenda-lateral {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 1100px) {
+  .agenda-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agenda-lateral h2 {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.aba {
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid var(--borda);
+  background: var(--bg-card);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.aba:hover {
+  background: var(--hover);
+}
+
+.aba.ativa {
+  background: var(--pri2);
+  border-color: var(--pri2);
+  color: #fff;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.leg {
+  font-size: 12px;
+  padding: 1px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--borda);
+  color: var(--texto-suave);
+}
+
+.leg-confirmado {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--texto);
+}
+
+.leg-pendente {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--texto);
+}
+
+.leg-minha {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+  font-weight: 600;
+}
+
+.agenda-titulo h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.agenda-titulo p {
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.semana-rolagem {
+  overflow-x: auto;
+  margin-top: 14px;
+  padding-bottom: 4px;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: 96px repeat(5, minmax(120px, 1fr));
+  gap: 6px;
+  min-width: 780px;
+}
+
+.semana-dia {
+  display: block;
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--texto);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.semana-dia:hover {
+  background: var(--hover);
+}
+
+.semana-dia.sel {
+  background: var(--pri);
+  color: #fff;
+}
+
+.semana-periodo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: 8px;
+}
+
+.semana-periodo strong {
+  font-size: 14px;
+}
+
+.semana-periodo small {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.slot {
+  min-height: 97px;
+  border-radius: 10px;
+  padding: 8px 9px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.slot-reserva {
+  border: 1px solid var(--borda);
+}
+
+.rc-turma {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.rc-resp {
+  color: var(--texto-suave);
+}
+
+.rc-status {
+  margin-top: 2px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.rc-concluido {
+  background: var(--bg);
+}
+
+.rc-concluido .rc-turma {
+  color: var(--texto-suave);
+}
+
+.rc-confirmado {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.rc-em-uso {
+  background: var(--ok-bg);
+  border: 2px solid var(--pri);
+}
+
+.rc-pendente {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+}
+
+.rc-liberavel {
+  background: var(--warn-bg);
+  border: 1px dashed var(--warn);
+}
+
+.rc-minha {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+
+.rc-minha .rc-resp,
+.rc-minha .rc-turma {
+  color: #fff;
+}
+
+.rc-conflito {
+  border: 2px solid var(--erro);
+}
+
+.form-checkin {
+  margin-top: auto;
+}
+
+.btn-checkin {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--pri2);
+  background: var(--bg-card);
+  color: var(--texto);
+}
+
+.btn-checkin:hover {
+  background: var(--hover);
+}
+
+.slot-livre {
+  border: 1px dashed var(--borda);
+  background: transparent;
+  color: var(--acento);
+  font-weight: 600;
+  font-size: 13px;
+  align-items: center;
+  justify-content: center;
+}
+
+button.slot-livre {
+  width: 100%;
+}
+
+button.slot-livre:hover {
+  background: var(--hover);
+  border-color: var(--acento);
+}
+
+div.slot-livre {
+  color: var(--texto-suave);
+}
+
+.slot-encerrado {
+  border: 1px solid var(--borda);
+  background: repeating-linear-gradient(135deg, var(--borda) 0 2px, transparent 2px 9px), var(--bg);
+}
+
+.cal-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.cal-titulo strong {
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.cal-nav {
+  color: var(--texto-suave);
+  text-decoration: none;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 10px;
+  border-radius: 8px;
+}
+
+.cal-nav:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+
+.cal-grade {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+.cal-cab {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  padding: 4px 0;
+}
+
+.cal-dia {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto;
+  border-radius: 99px;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.cal-dia:hover {
+  background: var(--hover);
+}
+
+.cal-na-semana {
+  background: var(--info-bg);
+}
+
+.cal-sel {
+  background: var(--pri);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-sel:hover {
+  background: var(--pri);
+}
+
+.resumo-linha {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.barra {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--borda);
+  overflow: hidden;
+  margin: 6px 0 12px;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: var(--pri);
+}
+
+.resumo-pilulas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pilula {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 18px;
+  border: 1px solid;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pilula-ocupado {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.pilula-livre {
+  background: var(--info-bg);
+  border-color: var(--info);
+}
+
+.pilula-pendente {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+}
+
+.livres-lista {
+  list-style: none;
+  margin-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+
+.livre-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.livre-item strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.livre-item small {
+  color: var(--texto-suave);
+}
+
+.livre-vazio {
+  padding: 12px 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+main.conteudo > .agenda-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 270px !important;
+    gap: 16px !important;
+    align-items: start !important;
+    width: 100%;
+}
+
+.agenda-layout > .agenda-principal {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+.agenda-layout > .agenda-lateral {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    min-width: 0;
+    width: 100%;
+}
+
+.agenda-lateral .cartao {
+    min-width: 0;
+    width: 100%;
+}
+
+.agenda-principal .semana-rolagem {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.agenda-principal .semana {
+    display: grid !important;
+    grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    min-width: 720px;
+}
+
+.agenda-principal .semana-dia {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    text-decoration: none;
+}
+
+.agenda-principal .semana-periodo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.agenda-principal .slot {
+    min-width: 0;
+    min-height: 85px;
+    width: 100%;
+    padding: 9px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.agenda-principal button.slot-livre {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.agenda-lateral .calendario {
+    padding: 16px;
+}
+
+.calendario .cal-grade {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px 0;
+    width: 100%;
+}
+
+.calendario .cal-dia {
+    width: 32px;
+    height: 32px;
+}
+
+.agenda-lateral .resumo-pilulas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.agenda-lateral .livre-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 1050px) {
+    main.conteudo > .agenda-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .agenda-layout > .agenda-lateral {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .agenda-lateral .livres {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 650px) {
+    .agenda-layout > .agenda-lateral {
+        grid-template-columns: 1fr;
+    }
+
+    .agenda-lateral .livres {
+        grid-column: auto;
+    }
+
+    .conteudo-cabecalho h1 {
+        font-size: 1.7rem;
+    }
+}

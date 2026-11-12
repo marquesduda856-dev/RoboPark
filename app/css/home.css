@@ -1,0 +1,83 @@
+.s-use, .s-soon {
+    background: var(--oks);
+    border-color: var(--ok);
+    color: var(--ink);
+}
+
+.s-wait {
+    background: var(--warns);
+    border-color: var(--warn);
+    color: var(--ink);
+}
+
+.s-ghost {
+    background: repeating-linear-gradient(135deg, var(--warns) 0 6px, transparent 6px 12px) !important;
+    border: 1px dashed var(--warn) !important;
+    color: var(--ink) !important;
+}
+
+.s-done {
+    background: var(--bg);
+    border-color: var(--line);
+    color: var(--mut);
+}
+
+.cf {
+    box-shadow: 0 0 0 2px var(--bad) !important;
+}
+
+.indicadores-uso {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.indicador { padding: 16px; display: grid; }
+.indicador-valor { font-size: 2.2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-family: 'Bricolage Grotesque', sans-serif; }
+.indicador-valor-primario { color: var(--pri); }
+.indicador-valor-ok { color: var(--ok); }
+.indicador-valor-alerta { color: var(--bad); }
+.indicador-rotulo { font-size: 14px; color: var(--mut); }
+
+.linha-tempo {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    min-width: 720px;
+}
+
+.linha-tempo__eixo { position: relative; height: 24px; font-size: 12px; color: var(--mut); }
+.linha-tempo__lab { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); }
+.linha-tempo__lab small { display: block; color: var(--mut); font-size: 12px; }
+.linha-tempo__trilho { position: relative; min-height: 44px; border-top: 1px solid var(--line); --agora: 0%; }
+
+.periodo, .faixa, .reserva { position: absolute; }
+.periodo--manha, .faixa--manha, .reserva--manha { left: 0; width: 28.57%; }
+.periodo--tarde, .faixa--tarde, .reserva--tarde { left: 35.71%; width: 35.71%; }
+.periodo--noite, .faixa--noite, .reserva--noite { left: 78.57%; width: 21.43%; }
+
+.faixa { top: 0; bottom: 0; background: var(--bg); opacity: .7; border-radius: 6px; }
+
+.reserva {
+    top: 4px; height: 28px;
+    padding: 0 10px;
+    border: 1px solid; border-radius: 8px;
+    font-size: 12px; text-align: left;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.agora {
+    position: absolute; top: 0; bottom: 0; left: var(--agora);
+    width: 2px; background: var(--bad); pointer-events: none; z-index: 2;
+}
+
+.linha-tempo__trilho:first-of-type .agora::before {
+    content: 'agora';
+    position: absolute;
+    top: -22px;
+    left: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--bad);
+}

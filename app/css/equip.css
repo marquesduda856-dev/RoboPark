@@ -1,0 +1,13 @@
+.tabela-equip { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabela-equip th {
+  text-align: left; color: var(--texto-suave); font-weight: 600; padding: 8px 10px;
+}
+.tabela-equip td {
+  padding: 10px; border-top: 1px solid var(--borda); white-space: nowrap;
+}
+
+.aviso-banco {
+  margin-bottom: 12px; padding: 10px 14px; font-size: 14px;
+  border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 10px;
+}
+.tabela-equip button:disabled { opacity: .5; cursor: not-allowed; }
