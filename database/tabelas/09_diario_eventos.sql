@@ -17,19 +17,23 @@ CREATE TABLE IF NOT EXISTS diario_eventos (
 
     origem ENUM('usuario', 'sistema') NOT NULL,
 
+    -- Usuário que realizou a ação
     usuario_id INT UNSIGNED NULL,
     nome_usuario VARCHAR(100) NULL,
     perfil_usuario ENUM('Aluno', 'Professor', 'Técnico') NULL,
 
+    -- Usuário que recebeu um aviso do sistema
     destinatario_id INT UNSIGNED NULL,
     nome_destinatario VARCHAR(100) NULL,
 
+    -- Dados relacionados ao agendamento
     agendamento_id INT UNSIGNED NULL,
     laboratorio VARCHAR(100) NULL,
     turma VARCHAR(40) NULL,
     data_agendamento DATE NULL,
     periodo CHAR(1) NULL,
 
+    -- Equipamento relacionado à manutenção
     equipamento_id INT UNSIGNED NULL,
 
     descricao TEXT NULL,

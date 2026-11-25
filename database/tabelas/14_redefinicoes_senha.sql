@@ -1,6 +1,7 @@
 
 USE integrador;
 
+-- Pedidos de "esqueci minha senha": token de uso único (só o hash SHA-256), válido por 30 minutos.
 CREATE TABLE IF NOT EXISTS redefinicoes_senha (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT UNSIGNED NOT NULL,

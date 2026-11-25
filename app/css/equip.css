@@ -1,3 +1,5 @@
+/* equip.css - página de equipamentos. */
+
 .tabela-equip { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tabela-equip th {
   text-align: left; color: var(--texto-suave); font-weight: 600; padding: 8px 10px;
@@ -6,8 +8,50 @@
   padding: 10px; border-top: 1px solid var(--borda); white-space: nowrap;
 }
 
+/* aviso para o técnico quando o banco está fora do ar */
 .aviso-banco {
   margin-bottom: 12px; padding: 10px 14px; font-size: 14px;
   border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 10px;
 }
 .tabela-equip button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* motivo da manutenção, logo abaixo do selo */
+.motivo-manutencao { display: block; margin-top: 4px; color: var(--texto-suave); white-space: normal; max-width: 260px; }
+
+/* campo de descrição do modal "Marcar manutenção" */
+.form-agendamento textarea {
+  width: 100%; padding: 10px 12px; margin-top: 4px; font: inherit; resize: vertical;
+  border: 1px solid var(--borda); border-radius: 10px; background: inherit; color: inherit;
+}
+.form-agendamento textarea:focus { outline: 3px solid var(--acento); }
+
+/* problemas relatados pelos professores */
+.problema-relatado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.problema-relatado small { color: #8a5a00; }
+.problema-relatado form { margin: 0; }
+.btn-pequeno { padding: 4px 10px; font-size: 0.8rem; }
+
+/* equipamentos separados por laboratório */
+.grupo-lab { margin-bottom: 16px; }
+.grupo-lab-titulo { margin: 0 0 8px; font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.grupo-lab-titulo small { font-size: 13px; font-weight: 400; color: var(--texto-suave); }
+.grupo-lab .tabela-equip { table-layout: fixed; }
+.grupo-lab .tabela-equip th:nth-child(1) { width: 34%; }
+.grupo-lab .tabela-equip th:nth-child(2) { width: 14%; }
+.grupo-lab .tabela-equip td { white-space: normal; }
+@media (max-width: 720px) { .grupo-lab { overflow-x: auto; } .grupo-lab .tabela-equip { min-width: 560px; } }
+
+/* equipamento aberto pela busca do topo */
+.tabela-equip tr[id^="equip-"] { scroll-margin-top: 90px; }
+.tabela-equip tr:target td { background: var(--hover); animation: realce-equip 2.5s ease-out; }
+@keyframes realce-equip { from { box-shadow: inset 0 0 0 2px var(--acento); } to { box-shadow: inset 0 0 0 2px transparent; } }
+
+/* abas por área (igual às da agenda) */
+.abas-equip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.abas-equip .aba {
+  padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px;
+  border: 1px solid var(--borda); background: var(--bg-card); color: var(--texto); text-decoration: none;
+}
+.abas-equip .aba:hover { background: var(--hover); }
+.abas-equip .aba.ativa { background: var(--pri2); border-color: var(--pri2); color: #fff; }
+.aba-alerta { margin-left: 6px; font-size: 12px; font-weight: 600; opacity: .85; }

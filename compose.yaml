@@ -5,25 +5,41 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_URL: ${APP_URL:-}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-LabSchedule}
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-3306}
       DB_DATABASE: ${DB_DATABASE:-integrador}
       DB_USERNAME: ${DB_USERNAME:-integrador}
       DB_PASSWORD: ${DB_PASSWORD:?Informe DB_PASSWORD}
+      TZ: America/Sao_Paulo
       SERVICE_URL_APP: /
     depends_on:
       db:
         condition: service_healthy
     expose:
       - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1/health.php\") === \"ok\" ? 0 : 1);'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     restart: unless-stopped
 
   db:
     build:
       context: .
       dockerfile: docker/mysql/Dockerfile
+    # o PHP usa America/Sao_Paulo; o MySQL precisa usar o mesmo fuso (NOW(), CURDATE() etc.)
+    command: ["--default-time-zone=-03:00"]
     environment:
+      TZ: America/Sao_Paulo
       MYSQL_DATABASE: ${DB_DATABASE:-integrador}
       MYSQL_USER: ${DB_USERNAME:-integrador}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Informe DB_PASSWORD}

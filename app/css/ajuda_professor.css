@@ -1,0 +1,19 @@
+/* ajuda_professor.css - página de dúvidas (aluno ↔ professor). */
+
+.duvida { padding: 14px 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--bg-card); }
+.duvida + .duvida { margin-top: 12px; }
+.duvida.destaque { border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri); }
+.duvida-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.duvida-topo small { display: block; color: var(--texto-suave); }
+.duvida-topo .selo { white-space: nowrap; }
+.duvida-rotulo { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.duvida-rotulo small { font-weight: 400; }
+.duvida-texto { margin: 0; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.duvida-resposta { border-color: var(--ok); background: var(--ok-bg); }
+.duvida-espera { margin: 12px 0 0; color: var(--texto-suave); font-size: 14px; }
+.duvida-form { display: grid; gap: 10px; margin-top: 12px; }
+.duvida-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.duvida-form textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.duvida-contador { text-align: right; color: var(--texto-suave); font-size: 12px; font-weight: 400; }
+.duvida-form .btn-primario { justify-self: start; }
+.duvidas-vazio { margin: 0; color: var(--texto-suave); }

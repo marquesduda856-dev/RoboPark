@@ -1,9 +1,13 @@
+/* labs.css - página de laboratórios. */
+
+/* grade dos cards (2 por linha) */
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
+/* card de cada laboratório */
 .card-lab {
   background: var(--bg-card);
   border: 1px solid var(--borda);
@@ -25,6 +29,7 @@
   font-weight: 600;
 }
 
+/* textos do card (a quebra de linha do HTML vira quebra real) */
 .card-lab p {
   margin-top: 4px;
   font-size: 14px;
@@ -32,6 +37,8 @@
   white-space: pre-line;
 }
 
+/* barra de ocupação */
+/* .barra-ocupacao = trilho | .barra = parte preenchida (largura via --p) */
 .barra-ocupacao {
   height: 8px;
   margin: 12px 0;
@@ -47,11 +54,13 @@
   background: linear-gradient(90deg, var(--pri), var(--pri2));
 }
 
+/* texto "% da semana reservado" logo abaixo da barra */
 .barra-ocupacao + p {
   margin-top: 0;
   font-size: 13px;
 }
 
+/* botão "Ver agenda" */
 .btn {
   display: inline-block;
   margin-top: 8px;
@@ -66,6 +75,13 @@
 }
 .btn:hover { background: var(--hover); }
 
+/* responsivo */
 @media (max-width: 640px) {
   .cards { grid-template-columns: 1fr; }
 }
+
+.selo-bloqueado { background: var(--warn-bg); border-color: var(--warn); }
+.card-lab .card-bloqueio { color: var(--texto); font-weight: 600; }
+.card-lab .card-uso { color: var(--info); font-weight: 600; }
+.card-lab .card-aguardando { color: var(--warn); font-weight: 600; }
+

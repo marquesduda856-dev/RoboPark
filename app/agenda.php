@@ -1,7 +1,13 @@
 <?php
-require_once __DIR__ . '/dados.php';
+/* agenda.php - agenda do laboratório: grade semanal e calendário do mês. */
+
+require_once __DIR__ . '/logica/agenda_dados.php';
+require_once __DIR__ . '/logica/reservas_regras.php';   // podeCancelarReserva(): botão "Cancelar" dentro do horário
+require_once __DIR__ . '/logica/avisos_checkin.php';   // avisos do sistema do dia
+require_once __DIR__ . '/logica/feriados.php';         // nomeFeriado(): feriado = todos os horários indisponíveis
 exigirLogin();
 
+// link da própria página mantendo laboratório e dia
 function urlAgenda(string $lab, string $data): string
 {
     $q = ['lab' => $lab, 'data' => $data];
@@ -10,33 +16,45 @@ function urlAgenda(string $lab, string $data): string
     return basename($_SERVER['SCRIPT_NAME']) . ($q ? '?' . http_build_query($q) : '');
 }
 
+/* estado da página */
 $hojeYmd = date('Y-m-d');
 $agora   = (int)date('G') * 60 + (int)date('i');
 $dataSel = dataValida($_GET['data'] ?? null) ?? $hojeYmd;
 
 $segundaYmd = segundaDaSemana($dataSel);
-$dias = [];
+$dias = [];                                       // segunda a sexta da semana escolhida
 foreach (range(0, 4) as $i) {
     $ts = strtotime("+$i day", strtotime($segundaYmd));
     $dias[] = [
         'data'  => date('Y-m-d', $ts),
         'sigla' => mb_strtoupper(DIAS_SEMANA[(int)date('w', $ts)]),
         'dia'   => date('d', $ts),
+        'feriado' => nomeFeriado(date('Y-m-d', $ts)),   // null se for dia normal
     ];
 }
 $sexta = $dias[4]['data'];
 
-$ehVisitante = (perfilAtual() === 'Visitante');
-$podeAgendar = podeAgendar();
-$meuId       = usuarioId();
+$ehVisitante = (perfilAtual() === 'Visitante');       // visitante vê nomes abreviados (LGPD)
+$podeAgendar = podeAgendar();                         // só Professor e Técnico agendam
+$meuId       = usuarioId();                           // destaca "Meu agendamento" (reservas feitas por mim)
 
 $pedido   = $_GET['lab'] ?? null;
 $labAtivo = (is_string($pedido) && isset($labs[$pedido])) ? $pedido : (string)array_key_first($labs);
 $nomeLabAtivo = $labs[$labAtivo];
 
+/* reservas da semana */
 $reservas = reservasDaSemana($agendamentos, $segundaYmd, $hojeYmd, $agora);
+$bloqueiosSemana = bloqueiosEntre($segundaYmd, date('Y-m-d', strtotime('+6 day', strtotime($segundaYmd))));   // laboratórios bloqueados pelo técnico
 
-$grade = [];
+// avisos do laboratório ativo no dia escolhido (visitante vê nomes abreviados)
+$agoraTs = time();
+$avisosDoDia = array_values(array_filter(
+    avisosCheckin(array_filter($reservas, fn ($r) => $r['lab_slug'] === $labAtivo && $r['data'] === $dataSel), $agoraTs),
+    fn ($a) => in_array($a['tipo'], ['sem-checkin', 'checkin', 'checkout'], true)   // lembretes e cancelamentos são do dono (Meus agendamentos)
+));
+
+/* grade do laboratório */
+$grade = [];                                      // [data][periodo] => lista de reservas
 foreach ($reservas as $r) {
     if ($r['lab_slug'] === $labAtivo) {
         $grade[$r['data']][$r['periodo']][] = $r;
@@ -44,20 +62,34 @@ foreach ($reservas as $r) {
 }
 
 $celulas = [];
+$indisponiveis = 0;   // períodos de feriado (não contam como livres nem ocupados)
 $ocupados = 0;
+$bloqueados = 0;
 $pendentes = 0;
 $livresFuturos = [];
 foreach ($dias as $di => $d) {
     foreach (PERIODOS as $chave => $p) {
+        if ($d['feriado']) {   // feriado: todos os horários do dia ficam INDISPONÍVEIS (vale mais que turma fixa ou bloqueio)
+            $indisponiveis++;
+            $celulas[$d['data']][$chave] = ['tipo' => 'feriado', 'feriado' => $d['feriado']];
+            continue;
+        }
         $lista = $grade[$d['data']][$chave] ?? [];
+        $bloqueio = bloqueioDoHorario($bloqueiosSemana, $labAtivo, $d['data'], $chave);   // null se estiver liberado
+        if (!$lista && $bloqueio) {
+            $bloqueados++;
+            $celulas[$d['data']][$chave] = ['tipo' => 'bloqueado', 'bloqueio' => $bloqueio];
+            continue;
+        }
         if ($lista) {
             $ocupados++;
-            if ($lista[0]['status'] === 'pendente') $pendentes++;
+            if (in_array($lista[0]['status'], ['pendente', 'aguardando'], true)) $pendentes++;
             $celulas[$d['data']][$chave] = [
                 'tipo'     => 'reserva',
                 'reserva'  => $lista[0],
                 'extras'   => count($lista) - 1,
                 'conflito' => in_array(true, array_column($lista, 'conflito'), true),
+                'bloqueio' => $bloqueio,   // reserva que já existia dentro de um bloqueio
             ];
             continue;
         }
@@ -68,10 +100,11 @@ foreach ($dias as $di => $d) {
         }
     }
 }
-$totalPeriodos = count($dias) * count(PERIODOS);
-$livres        = $totalPeriodos - $ocupados;
-$ocupacao      = (int)round($ocupados / $totalPeriodos * 100);
+$totalPeriodos = count($dias) * count(PERIODOS) - $indisponiveis;   // feriados ficam fora da conta
+$livres        = $totalPeriodos - $ocupados - $bloqueados;
+$ocupacao      = $totalPeriodos > 0 ? (int)round($ocupados / $totalPeriodos * 100) : 0;
 
+/* textos e calendário do mês */
 $tsSeg = strtotime($segundaYmd);
 $tsSex = strtotime($sexta);
 if (date('n Y', $tsSeg) === date('n Y', $tsSex)) {
@@ -85,7 +118,7 @@ if (date('n Y', $tsSeg) === date('n Y', $tsSex)) {
 
 $tsPrimeiro  = strtotime(date('Y-m-01', strtotime($dataSel)));
 $diasNoMes   = (int)date('t', $tsPrimeiro);
-$offsetMes   = (int)date('N', $tsPrimeiro) - 1;
+$offsetMes   = (int)date('N', $tsPrimeiro) - 1;                       // 0 = o mês começa na segunda
 $mesAnterior = date('Y-m-d', strtotime('-1 month', $tsPrimeiro));
 $mesSeguinte = date('Y-m-d', strtotime('+1 month', $tsPrimeiro));
 $mesRotulo   = ucfirst(MESES[(int)date('n', $tsPrimeiro) - 1]) . ' ' . date('Y', $tsPrimeiro);
@@ -95,12 +128,14 @@ $paginaAtual = 'agenda';
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<?php require __DIR__ . '/componentes/icones.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Agenda — LabSchedule Academy</title>
     <link rel="stylesheet" href="css/fixos.css?v=2">
     <link rel="stylesheet" href="css/agenda.css?v=2">
-    <link rel="stylesheet" href="css/agendamento.css?v=2">
+    <link rel="stylesheet" href="css/agendamento.css?v=4">
+    <link rel="stylesheet" href="css/avisos.css">
 </head>
 <body>
 <?php require __DIR__ . '/nav.php'; ?>
@@ -119,21 +154,23 @@ $paginaAtual = 'agenda';
 
     <div class="agenda-layout">
 
+        <!-- grade da semana -->
         <section class="cartao agenda-principal">
 
             <nav class="abas" aria-label="Escolher laboratório">
                 <?php foreach ($labs as $slug => $nomeLab): ?>
                     <a class="aba <?= $slug === $labAtivo ? 'ativa' : '' ?>"
                        href="<?= htmlspecialchars(urlAgenda($slug, $dataSel)) ?>"
-                       <?= $slug === $labAtivo ? 'aria-current="page"' : '' ?>><?= htmlspecialchars(preg_replace('/^Lab de /', '', $nomeLab)) ?></a>
+                       <?= $slug === $labAtivo ? 'aria-current="page"' : '' ?>><?= htmlspecialchars(preg_replace('/^(Laboratório|Lab) de /u', '', $nomeLab)) ?></a>
                 <?php endforeach; ?>
             </nav>
 
             <div class="legenda" aria-label="Legenda">
                 <span class="leg">Disponível</span>
                 <span class="leg leg-confirmado">Confirmado</span>
-                <span class="leg leg-pendente">Pendente</span>
+                <span class="leg leg-pendente" title="Reservado, mas o responsável ainda não confirmou">Pendente</span>
                 <span class="leg leg-minha">Meu agendamento</span>
+                <span class="leg leg-feriado" title="Feriado: os laboratórios não abrem">Indisponível (feriado)</span>
             </div>
 
             <div class="agenda-titulo">
@@ -147,7 +184,8 @@ $paginaAtual = 'agenda';
                     <?php foreach ($dias as $d): ?>
                         <a class="semana-dia <?= $d['data'] === $dataSel ? 'sel' : '' ?>"
                            href="<?= htmlspecialchars(urlAgenda($labAtivo, $d['data'])) ?>"
-                           <?= $d['data'] === $dataSel ? 'aria-current="date"' : '' ?>><?= $d['sigla'] ?> <?= $d['dia'] ?></a>
+                           <?= $d['data'] === $dataSel ? 'aria-current="date"' : '' ?>
+                           <?= $d['feriado'] ? 'title="Feriado: ' . htmlspecialchars($d['feriado']) . '"' : '' ?>><?= $d['sigla'] ?> <?= $d['dia'] ?></a>
                     <?php endforeach; ?>
 
                     <?php foreach (PERIODOS as $chave => $p): ?>
@@ -162,6 +200,7 @@ $paginaAtual = 'agenda';
                             <?php if ($c['tipo'] === 'reserva'):
                                 $r = $c['reserva'];
                                 $minha = ($r['dono'] ?? '') !== '' && $r['dono'] === $meuId;
+                                $cancelar = podeCancelarReserva($r, $agoraTs);   // técnico: qualquer uma · professor: só a própria
                                 $classe = 'slot slot-reserva rc-' . $r['status']
                                         . ($minha ? ' rc-minha' : '')
                                         . ($c['conflito'] ? ' rc-conflito' : '');
@@ -174,6 +213,36 @@ $paginaAtual = 'agenda';
                                         <?php if ($c['conflito']): ?> · ⚠ divergência<?php endif; ?>
                                         <?php if ($c['extras'] > 0): ?> · +<?= (int)$c['extras'] ?><?php endif; ?>
                                     </span>
+                                    <?php if (!empty($c['bloqueio'])): ?>
+                                        <small class="rc-bloqueio">🚧 Laboratório bloqueado: <?= htmlspecialchars($c['bloqueio']['motivo']) ?></small>
+                                    <?php endif; ?>
+                                    <?php if ($cancelar['pode']): ?>
+                                        <form method="post" action="reserva_acoes.php" class="rc-cancelar"
+                                              data-confirmar="<?= htmlspecialchars('Cancelar o agendamento de ' . $r['turma'] . ' (' . $nomeLabAtivo . ', ' . rotuloDia($r['data']) . ' · ' . $p['rotulo'] . ')?' . ($cancelar['terceiro'] ? ' Ele foi feito por ' . $r['resp'] . ', que será avisado(a).' : '') . ' O horário volta a ficar disponível.') ?>">
+                                            <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrfToken()) ?>">
+                                            <input type="hidden" name="acao" value="cancelar">
+                                            <input type="hidden" name="volta" value="<?= htmlspecialchars(urlAgenda($labAtivo, $dataSel)) ?>">
+                                            <input type="hidden" name="lab" value="<?= htmlspecialchars($r['lab_slug']) ?>">
+                                            <input type="hidden" name="data" value="<?= htmlspecialchars($r['data']) ?>">
+                                            <input type="hidden" name="periodo" value="<?= htmlspecialchars($r['periodo']) ?>">
+                                            <input type="hidden" name="id" value="<?= (int)($r['id'] ?? 0) ?>">
+                                            <button type="submit" class="rc-cancelar-btn"><?= $cancelar['terceiro'] ? 'Cancelar' : 'Cancelar' ?></button>
+                                        </form>
+                                    <?php elseif ($minha && $cancelar['motivo'] !== '' && in_array($r['status'], ['confirmado', 'pendente'], true)): ?>
+                                        <small class="rc-sem-cancelar">Cancelar: só com 24 h ou mais de antecedência.</small>
+                                    <?php endif; ?>
+                                </div>
+
+                            <?php elseif ($c['tipo'] === 'feriado'): ?>
+                                <div class="slot slot-feriado" title="Feriado: <?= htmlspecialchars($c['feriado']) ?>">
+                                    <strong>Indisponível</strong>
+                                    <span>Feriado · <?= htmlspecialchars($c['feriado']) ?></span>
+                                </div>
+
+                            <?php elseif ($c['tipo'] === 'bloqueado'): ?>
+                                <div class="slot slot-bloqueado" title="<?= htmlspecialchars($c['bloqueio']['motivo']) ?>">
+                                    <strong>🚧 Bloqueado</strong>
+                                    <span><?= htmlspecialchars($c['bloqueio']['motivo']) ?></span>
                                 </div>
 
                             <?php elseif ($c['tipo'] === 'livre' && $podeAgendar): ?>
@@ -195,6 +264,7 @@ $paginaAtual = 'agenda';
             </div>
         </section>
 
+        <!-- coluna lateral -->
         <aside class="agenda-lateral">
 
             <section class="cartao calendario" aria-label="Calendário">
@@ -216,16 +286,25 @@ $paginaAtual = 'agenda';
                         $ymd = date('Y-m-', $tsPrimeiro) . sprintf('%02d', $n);
                         $cls = 'cal-dia'
                              . ($ymd >= $segundaYmd && $ymd <= $sexta ? ' cal-na-semana' : '')
-                             . ($ymd === $dataSel ? ' cal-sel' : '');
+                             . ($ymd === $dataSel ? ' cal-sel' : '')
+                             . (nomeFeriado($ymd) ? ' cal-feriado' : '');
                     ?>
                         <a class="<?= $cls ?>" href="<?= htmlspecialchars(urlAgenda($labAtivo, $ymd)) ?>"
+                           <?= nomeFeriado($ymd) ? 'title="Feriado: ' . htmlspecialchars(nomeFeriado($ymd)) . '"' : '' ?>
                            <?= $ymd === $dataSel ? 'aria-current="date"' : '' ?>><?= $n ?></a>
                     <?php endfor; ?>
                 </div>
             </section>
 
+            <section class="cartao cartao-avisos" aria-labelledby="titulo-avisos">
+                <h2 id="titulo-avisos">Avisos do dia <?= htmlspecialchars(date('d/m', strtotime($dataSel))) ?></h2>
+                <p class="avisos-legenda"><?= htmlspecialchars($nomeLabAtivo) ?></p>
+                <?php renderAvisos($avisosDoDia, $labs, $ehVisitante, 'Nenhum aviso neste dia.', $agoraTs); ?>
+            </section>
+
             <section class="cartao resumo" aria-labelledby="titulo-resumo">
                 <h2 id="titulo-resumo">Resumo da semana</h2>
+                <p class="avisos-legenda"><?= htmlspecialchars($nomeLabAtivo) ?></p>
                 <p class="resumo-linha">Ocupação do laboratório <strong><?= $ocupacao ?>%</strong></p>
                 <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $ocupacao ?>">
                     <i style="width: <?= $ocupacao ?>%"></i>
@@ -239,6 +318,7 @@ $paginaAtual = 'agenda';
 
             <section class="cartao livres" aria-labelledby="titulo-livres">
                 <h2 id="titulo-livres">Próximos horários livres</h2>
+                <p class="avisos-legenda"><?= htmlspecialchars($nomeLabAtivo) ?></p>
                 <ul class="livres-lista">
                     <?php foreach (array_slice($livresFuturos, 0, 4) as $f): ?>
                         <li class="livre-item">
@@ -268,8 +348,8 @@ $paginaAtual = 'agenda';
 </main>
 
 <?php if ($podeAgendar): ?>
-<?php $segundaModal = $segundaYmd; ?>
-<?php require __DIR__ . '/agendamento.php'; ?>
+<?php $segundaModal = $segundaYmd;   // os dias do modal são os da semana que está na tela?>
+<?php require __DIR__ . '/componentes/modal_agendamento.php'; ?>
 <?php endif; ?>
 </body>
 </html>

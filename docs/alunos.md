@@ -24,7 +24,7 @@ Comece toda página PHP carregando o arquivo `init.php`:
 ```php
 <?php
 
-require_once __DIR__ . '/init.php';
+require_once __DIR__ . '/logica/init.php';
 ```
 
 Ele realiza três tarefas:
@@ -33,10 +33,10 @@ Ele realiza três tarefas:
 2. cria a conexão PDO na variável `$pdo`;
 3. carrega as funções disponíveis em `banco/crud.php`.
 
-Para páginas dentro de uma subpasta, ajuste o caminho. Por exemplo:
+Para arquivos dentro de uma subpasta de `app/` (como `logica/` ou `componentes/`), ajuste o caminho. Por exemplo:
 
 ```php
-require_once dirname(__DIR__) . '/init.php';
+require_once dirname(__DIR__) . '/logica/init.php';
 ```
 
 ## Sessão
@@ -93,7 +93,7 @@ As funções recusam nomes de tabela ou coluna inválidos, inserções sem campo
 
 ## Onde ficam as configurações
 
-- `app/init.php`: sessão e carregamento dos recursos comuns;
+- `app/logica/init.php`: sessão e carregamento dos recursos comuns;
 - `app/banco/database.php`: conexão PDO;
 - `app/banco/crud.php`: funções de CRUD;
 - `.env`: usuário, senha e nome do banco local;

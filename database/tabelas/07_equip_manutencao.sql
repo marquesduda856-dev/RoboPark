@@ -1,6 +1,7 @@
 
 USE integrador;
 
+-- Cria a tabela completa caso ainda não exista
 CREATE TABLE IF NOT EXISTS equip_manutencao (
     equip_id INT UNSIGNED NOT NULL PRIMARY KEY,
     desde TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -8,6 +9,7 @@ CREATE TABLE IF NOT EXISTS equip_manutencao (
     usuario_id INT UNSIGNED NULL
 ) ENGINE=InnoDB;
 
+-- Verifica se a coluna descricao já existe
 SET @existe_descricao = (
     SELECT COUNT(*)
     FROM INFORMATION_SCHEMA.COLUMNS
@@ -26,6 +28,7 @@ PREPARE stmt_descricao FROM @sql_descricao;
 EXECUTE stmt_descricao;
 DEALLOCATE PREPARE stmt_descricao;
 
+-- Verifica se a coluna usuario_id já existe
 SET @existe_usuario = (
     SELECT COUNT(*)
     FROM INFORMATION_SCHEMA.COLUMNS

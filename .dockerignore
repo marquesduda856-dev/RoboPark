@@ -4,4 +4,5 @@
 .vscode
 README.md
 docs
-
+app/config/email.local.php
+app/banco/config.local.php

@@ -1,7 +1,9 @@
 <?php
+/* esqueci_senha.php - pede o e-mail e envia o link para criar uma nova senha. */
+
 require __DIR__ . '/init.php';
-require_once __DIR__ . '/usuarios.php';
-require_once __DIR__ . '/recuperacao_layout.php';
+require_once __DIR__ . '/logica/usuarios.php';
+require_once __DIR__ . '/componentes/recuperacao_layout.php';
 
 $erro     = '';
 $enviado  = false;
@@ -22,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $link   = urlBaseApp() . '/redefinir_senha.php?token=' . $pedido['token'];
                 $enviou = enviarEmailRedefinicao($pedido['usuario']['email'], $pedido['usuario']['nome'], $link);
                 if (!$enviou) {
-                    error_log('LabSchedule: não consegui enviar o e-mail de redefinição (conta id ' . $pedido['usuario']['id'] . ').');
+                    require_once __DIR__ . '/logica/email.php';
+                    error_log('LabSchedule: não consegui enviar o e-mail de redefinição (conta id ' . $pedido['usuario']['id'] . '): ' . ultimoErroEmail());
                     if (mostrarLinkRedefinicaoNaTela()) $linkTela = $link;
                 }
             }
@@ -41,7 +44,7 @@ recuperacaoInicio('Esqueci minha senha', 'Informe o e-mail da sua conta e enviar
                     <p class="login-ok" role="status">Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha. Ele vale por <?= REDEFINICAO_VALIDADE_MIN ?> minutos. Confira também a caixa de spam.</p>
                     <?php if ($linkTela !== ''): ?>
                         <p class="login-aviso">
-                            <strong>Modo local (sem servidor de e-mail):</strong> use este link para continuar.<br>
+                            <strong>Modo local (o e-mail não pôde ser enviado — confira a configuração MAIL_* no README):</strong> use este link para continuar.<br>
                             <a href="<?= e($linkTela) ?>"><?= e($linkTela) ?></a>
                         </p>
                     <?php endif; ?>

@@ -1,3 +1,5 @@
+/* agendamento.css - formulário do modal de novo agendamento. */
+
 .form-agendamento { display: grid; gap: 12px; margin-top: 12px; }
 .form-agendamento label { display: block; }
 .form-agendamento input[type="text"],
@@ -23,6 +25,62 @@
 .chip-dia:has(input:disabled) { opacity: .45; }
 .chips-equip { gap: 12px; }
 .chips-equip label { font-size: 14px; }
-.chips-equip label:has(input:disabled) { opacity: .45; }
+.chips-equip label:has(input:disabled) { opacity: .6; }
+.chips-equip label:has(input:disabled) .equip-indisponivel { opacity: 1; }
 
 .form-agendamento .btn-primario { width: 100%; padding: 12px 14px; }
+.chips-equip label[hidden] { display: none; }
+.equip-indisponivel { color: var(--erro); font-weight: 600; font-size: 12px; }
+.aviso-bloqueio-modal { margin: 0; padding: 8px 10px; border: 1px dashed var(--warn); border-radius: 10px; background: var(--warn-bg); color: var(--texto); font-size: 13px; }
+
+/* faixa de alunos escolhida e atalho "32+" */
+#faixas-alunos .chip-dia { cursor: pointer; }
+#faixas-alunos .chip-dia:has(input:checked) { border-color: var(--pri2); background: color-mix(in srgb, var(--pri2) 18%, transparent); font-weight: 600; }
+.chip-suporte {
+  border: 1px dashed var(--warn); background: var(--warn-bg); color: var(--texto);
+  border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.chip-suporte:hover { filter: brightness(1.15); }
+
+/* modo 32+: mesma tela, com a quantidade já escolhida e a justificativa */
+#bloco-mais32 { display: grid; gap: 10px; margin-top: 4px; }
+#bloco-mais32[hidden], #faixas-alunos[hidden], #faixas-ajuda[hidden] { display: none; }
+.chip-fixa { cursor: default; border-color: var(--pri2); background: color-mix(in srgb, var(--pri2) 18%, transparent); font-weight: 600; }
+.mais32-justificativa { font-size: 14px; }
+.form-agendamento textarea {
+  display: block; width: 100%; margin-top: 4px; resize: vertical;
+  border: 1px solid var(--borda); background: var(--bg-card); color: var(--texto);
+  border-radius: 10px; padding: 8px 10px; font: inherit;
+}
+.form-agendamento textarea:focus { outline: 3px solid var(--acento); }
+#mais32-contador.curto { color: var(--erro); }
+.aviso-mais32 { margin: 0; padding: 8px 10px; border: 1px dashed var(--warn); border-radius: 10px; background: var(--warn-bg); color: var(--texto); font-size: 13px; }
+#bloco-mais32 .btn-secundario { justify-self: start; }
+.aviso-sem-tempo { display: grid; gap: 8px; border-color: var(--erro); }
+.aviso-sem-tempo[hidden] { display: none; }
+.aviso-sem-tempo p { margin: 0; }
+
+/* calendário de dias (Outros dias) */
+.chip-calendario {
+  border: 1px solid var(--pri2); background: color-mix(in srgb, var(--pri2) 14%, transparent); color: var(--texto);
+  border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.chip-calendario:hover { filter: brightness(1.15); }
+.calendario-dias { margin-top: 10px; padding: 12px; border: 1px solid var(--borda); border-radius: 14px; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; text-transform: capitalize; }
+.cal-topo button { width: 32px; height: 32px; border: 1px solid var(--borda); border-radius: 8px; background: transparent; color: var(--texto); font-size: 18px; cursor: pointer; }
+.cal-topo button:disabled { opacity: .35; cursor: not-allowed; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-sem { font-size: 11px; color: var(--texto-suave); padding-bottom: 2px; }
+.cal-dia { padding: 8px 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--texto); font: inherit; font-size: 13px; cursor: pointer; }
+.cal-dia:hover:not(:disabled) { background: var(--hover); }
+.cal-dia:disabled { opacity: .35; cursor: not-allowed; }
+.cal-dia.cal-hoje { border-color: var(--acento); }
+.cal-dia.cal-feriado { color: var(--warn); text-decoration: underline dotted; }
+.cal-dia.cal-sel { background: var(--pri2); border-color: var(--pri2); color: #fff; font-weight: 700; opacity: 1; }
+
+/* confirmação de vários dias */
+#dlg-multidias { width: min(440px, calc(100vw - 24px)); }
+.multidias-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.chip-dia.dia-ocupado, .cal-dia.dia-ocupado { text-decoration: line-through; }
+.aviso-multidias { margin: 0; padding: 8px 10px; border: 1px dashed var(--pri2); border-radius: 10px; background: color-mix(in srgb, var(--pri2) 10%, transparent); color: var(--texto); font-size: 13px; }

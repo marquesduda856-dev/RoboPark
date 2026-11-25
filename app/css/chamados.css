@@ -1,0 +1,60 @@
+/* chamados.css - página de chamados de suporte. */
+
+.tabela-rolagem { overflow-x: auto; }
+.tabela-chamados td { vertical-align: top; }
+.tabela-chamados small { display: block; color: var(--texto-suave); }
+.tabela-chamados .chamado-texto { white-space: normal; min-width: 240px; max-width: 420px; }
+.tabela-chamados .chamado-texto span { display: block; margin-top: 2px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.acoes-chamado { display: flex; gap: 8px; flex-wrap: wrap; }
+.acoes-chamado form { margin: 0; }
+.chamados-vazio { margin: 0; color: var(--texto-suave); }
+
+.selo-chamado-aberto      { background: var(--warn-bg); border: 1px dashed var(--warn); }
+.selo-chamado-atendimento { background: var(--info-bg); border: 1px solid var(--info); }
+.selo-chamado-resolvido   { background: var(--ok-bg);   border: 1px solid var(--ok); }
+
+/* linha clicável */
+.tabela-chamados tr.chamado-linha { cursor: pointer; }
+.tabela-chamados tr.chamado-linha:hover { background: var(--hover); }
+.tabela-chamados tr.chamado-linha:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px; }
+.tabela-chamados .chamado-abrir { color: var(--pri); font-weight: 700; white-space: nowrap; text-align: right; }
+.tabela-chamados .chamado-texto span {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;   /* na lista só o começo; o texto inteiro está no detalhe */
+}
+.tabela-chamados .selo { white-space: nowrap; }
+
+/* detalhe do chamado (modal) */
+.chamado-detalhe { margin: 14px 0 0; display: grid; gap: 4px; }
+.chamado-detalhe dt { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.chamado-detalhe dd { margin: 0; overflow-wrap: anywhere; }
+.chamado-detalhe small { color: var(--texto-suave); font-weight: 400; }
+.chamado-detalhe [hidden] { display: none; }
+.chamado-descricao {
+  padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px;
+  background: var(--bg-card); white-space: pre-wrap;
+}
+.chamado-assumir, [data-bloco="resolver"] { margin-top: 16px; }
+.chamado-assumir[hidden], [data-bloco="resolver"][hidden] { display: none; }
+.chamado-solucao { display: grid; gap: 10px; margin-top: 12px; }
+.chamado-solucao[hidden] { display: none; }
+.chamado-solucao label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.chamado-solucao textarea {
+  width: 100%; padding: 10px 12px; font: inherit; resize: vertical;
+  border: 1px solid var(--borda); border-radius: 10px; background: var(--bg-card); color: var(--texto);
+}
+.chamado-solucao-acoes { text-align: right; }
+
+/* chamado de suspensão de conta: as 3 opções */
+.chamado-suspensao { margin-top: 6px; }
+.chamado-suspensao[hidden], .chamado-opcoes[hidden], .chamado-exclusao[hidden] { display: none; }
+.chamado-suspensao .chamado-detalhe [hidden] { display: none; }
+.chamado-opcoes { display: grid; gap: 12px; margin-top: 16px; }
+.chamado-opcoes p { margin: 0; font-weight: 700; }
+.chamado-opcao { display: grid; gap: 6px; margin: 0; justify-items: start; }
+.chamado-opcao small { color: var(--texto-suave); }
+.chamado-exclusao { display: grid; gap: 8px; margin-top: 8px; }
+.chamado-exclusao p { margin: 0; font-weight: 400; color: var(--erro); }
+.btn-perigo { color: var(--erro); border-color: var(--erro); }
+.btn-perigo:hover { background: var(--erro-bg); }
+.btn-perigo-solido { background: var(--erro); }
+.chamado-opcao button:disabled { opacity: .55; cursor: not-allowed; }

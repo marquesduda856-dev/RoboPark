@@ -1,12 +1,21 @@
 <?php
+/* migracao.php - cria e atualiza as tabelas do banco (roda sozinha na primeira visita ou quando a versão sobe). */
+
 require_once __DIR__ . '/seed.php';
 
-const BANCO_VERSAO = 3;
+const BANCO_VERSAO = 27;
 
 function colunaExiste(PDO $pdo, string $tabela, string $coluna): bool
 {
     $st = $pdo->prepare('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
     $st->execute([$tabela, $coluna]);
+    return (int)$st->fetchColumn() > 0;
+}
+
+function tabelaExiste(PDO $pdo, string $tabela): bool
+{
+    $st = $pdo->prepare('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+    $st->execute([$tabela]);
     return (int)$st->fetchColumn() > 0;
 }
 
@@ -31,6 +40,7 @@ function garantirColuna(PDO $pdo, string $tabela, string $coluna, string $defini
     }
 }
 
+// cria o índice (comum ou único) se ainda não existir
 function garantirIndice(PDO $pdo, string $tabela, string $indice, string $colunas, bool $unico = false): void
 {
     if (!indiceExiste($pdo, $tabela, $indice)) {
@@ -45,6 +55,7 @@ function garantirChaveEstrangeira(PDO $pdo, string $tabela, string $nome, string
     }
 }
 
+// deixa o banco na versão atual
 function garantirBanco(PDO $pdo): bool
 {
     $pdo->exec('CREATE TABLE IF NOT EXISTS schema_versao (
@@ -60,11 +71,12 @@ function garantirBanco(PDO $pdo): bool
             $fazer();
         } catch (Throwable $e) {
             $erros++;
-            $GLOBALS['migracao_erros'][] = "$nome: " . $e->getMessage();
+            $GLOBALS['migracao_erros'][] = "$nome: " . $e->getMessage();   // o diagnostico_banco.php mostra esta lista
             error_log("LabSchedule migração [$nome]: " . $e->getMessage());
         }
     };
 
+    /* tabelas */
     $tabelas = [
         'turmas' => <<<'SQL'
 CREATE TABLE IF NOT EXISTS turmas (
@@ -84,6 +96,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
     matricula VARCHAR(30) NULL UNIQUE,
     turma_id INT UNSIGNED NULL,
     foto_perfil VARCHAR(255) NULL,
+    suspensa_em DATETIME NULL,                 -- preenchida = conta suspensa (termos, item 11)
+    suspensao_motivo VARCHAR(300) NULL,
+    suspensa_por INT UNSIGNED NULL,
+    suspensao_resposta VARCHAR(1000) NULL,     -- explicação enviada pela própria pessoa
+    suspensao_resposta_em DATETIME NULL,
+    suspensa_ate DATETIME NULL,                -- fim da suspensão mantida pela coordenação (NULL = aguardando decisão)
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_usuarios_turma (turma_id),
     CONSTRAINT fk_usuarios_turma FOREIGN KEY (turma_id) REFERENCES turmas(id)
@@ -142,7 +160,8 @@ CREATE TABLE IF NOT EXISTS agendamentos (
     cancelado_por VARCHAR(120) NULL,
     usuario_id INT UNSIGNED NULL,
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_lab_data_periodo (lab, data, periodo),
+    vaga_ativa TINYINT GENERATED ALWAYS AS (IF(status_confirmacao = 'Cancelado', NULL, 1)) STORED,
+    UNIQUE KEY uq_lab_data_periodo_ativa (lab, data, periodo, vaga_ativa),
     KEY idx_dono (dono_email),
     KEY idx_status_confirmacao (status_confirmacao),
     KEY idx_prazo_confirmacao (prazo_confirmacao)
@@ -218,6 +237,8 @@ CREATE TABLE IF NOT EXISTS diario (
     texto VARCHAR(255) NOT NULL,
     autor VARCHAR(20) NOT NULL,
     autor_nome VARCHAR(120) NOT NULL DEFAULT '',
+    turma VARCHAR(40) NULL,
+    usuario_alvo INT UNSIGNED NULL,
     KEY idx_quando (quando)
 ) ENGINE=InnoDB
 SQL,
@@ -256,13 +277,220 @@ CREATE TABLE IF NOT EXISTS redefinicoes_senha (
     CONSTRAINT fk_redefinicao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB
 SQL,
+        'notificacoes' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS notificacoes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    tipo VARCHAR(30) NOT NULL,
+    titulo VARCHAR(120) NOT NULL,
+    mensagem VARCHAR(500) NOT NULL,
+    link VARCHAR(120) NULL,
+    chave VARCHAR(80) NULL,
+    criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    lida_em DATETIME NULL,
+    UNIQUE INDEX uq_notificacao_chave (usuario_id, chave),
+    INDEX idx_notificacao_usuario (usuario_id, lida_em, criada_em),
+    CONSTRAINT fk_notificacao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL,
+        // pedidos de ajuda do aluno ao professor: uma linha por professor avisado; a resposta volta para o aluno pelo sino
+        'ajuda_professor' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS ajuda_professor (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT UNSIGNED NOT NULL,
+    professor_id INT UNSIGNED NOT NULL,
+    turma VARCHAR(20) NOT NULL DEFAULT '',
+    mensagem VARCHAR(300) NOT NULL,
+    resposta VARCHAR(400) NULL,
+    criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    respondida_em DATETIME NULL,
+    INDEX idx_ajuda_professor (professor_id, respondida_em, criada_em),
+    INDEX idx_ajuda_aluno (aluno_id, criada_em),
+    CONSTRAINT fk_ajuda_aluno FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_ajuda_professor FOREIGN KEY (professor_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL,
+        // pedidos de suporte técnico feitos na Ajuda (os técnicos são avisados pelo sino)
+        'chamados_suporte' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS chamados_suporte (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    assunto VARCHAR(60) NOT NULL,
+    descricao VARCHAR(500) NOT NULL,
+    status ENUM('Aberto', 'Em atendimento', 'Resolvido') NOT NULL DEFAULT 'Aberto',
+    tecnico_id INT UNSIGNED NULL,
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atendido_em DATETIME NULL,
+    resolvido_em DATETIME NULL,
+    solucao VARCHAR(1000) NULL,
+    tipo VARCHAR(20) NOT NULL DEFAULT 'suporte',   -- 'suporte' (Ajuda) ou 'suspensao' (explicação de conta suspensa)
+    INDEX idx_chamado_status (status, criado_em),
+    INDEX idx_chamado_usuario (usuario_id),
+    CONSTRAINT fk_chamado_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_chamado_tecnico FOREIGN KEY (tecnico_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        // problemas em equipamentos relatados pelos professores (os técnicos são avisados pelo sino)
+        'problemas_equipamento' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS problemas_equipamento (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    equipamento_id INT UNSIGNED NOT NULL,
+    usuario_id INT UNSIGNED NULL,
+    descricao VARCHAR(200) NOT NULL,
+    status ENUM('Aberto', 'Resolvido') NOT NULL DEFAULT 'Aberto',
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolvido_em DATETIME NULL,
+    resolvido_por INT UNSIGNED NULL,
+    INDEX idx_problema_status (status, criado_em),
+    INDEX idx_problema_equip (equipamento_id),
+    CONSTRAINT fk_problema_equip FOREIGN KEY (equipamento_id) REFERENCES equipamentos(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_problema_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_problema_resolvido_por FOREIGN KEY (resolvido_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        // bloqueio de laboratório pelo técnico (período = NULL bloqueia o dia todo)
+        'bloqueios_laboratorio' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS bloqueios_laboratorio (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    lab VARCHAR(30) NOT NULL,
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    periodo ENUM('m', 't', 'n') NULL,
+    motivo VARCHAR(200) NOT NULL,
+    criado_por INT UNSIGNED NULL,
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_bloqueio_lab_data (lab, data_inicio, data_fim),
+    CONSTRAINT fk_bloqueio_lab FOREIGN KEY (lab) REFERENCES laboratorios(slug) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_bloqueio_usuario FOREIGN KEY (criado_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        // plantão do técnico ("bater o ponto"): quem está de plantão aparece no Diário e na Ajuda
+        'plantoes' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS plantoes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    entrada_em DATETIME NOT NULL,
+    saida_em DATETIME NULL,
+    encerrado_auto TINYINT(1) NOT NULL DEFAULT 0,
+    saida_pendente_em DATETIME NULL,   -- aba do site fechada: encerra se não voltar dentro da tolerância (logica/plantao.php)
+    -- 1 enquanto o plantão está aberto, NULL depois: o índice único abaixo impede dois plantões abertos para o mesmo técnico
+    aberto TINYINT GENERATED ALWAYS AS (IF(saida_em IS NULL, 1, NULL)) STORED,
+    UNIQUE KEY uq_plantao_aberto (usuario_id, aberto),
+    INDEX idx_plantao_entrada (entrada_em),
+    CONSTRAINT fk_plantao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL,
+        'exclusoes_tecnico' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS exclusoes_tecnico (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    alvo_id INT UNSIGNED NOT NULL,
+    solicitante_id INT UNSIGNED NOT NULL,
+    aprovador_id INT UNSIGNED NULL,
+    status ENUM('Pendente', 'Aprovada', 'Cancelada') NOT NULL DEFAULT 'Pendente',
+    solicitado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolvido_em DATETIME NULL,
+    -- 1 enquanto o pedido está pendente, NULL depois: o índice único impede dois pedidos pendentes para o mesmo técnico
+    pendente TINYINT GENERATED ALWAYS AS (IF(status = 'Pendente', 1, NULL)) STORED,
+    UNIQUE KEY uq_exclusao_pendente (alvo_id, pendente),
+    INDEX idx_exclusao_status (status, solicitado_em),
+    CONSTRAINT fk_exclusao_alvo FOREIGN KEY (alvo_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_exclusao_solicitante FOREIGN KEY (solicitante_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_exclusao_aprovador FOREIGN KEY (aprovador_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        'login_tentativas' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS login_tentativas (
+    email VARCHAR(120) NOT NULL PRIMARY KEY,
+    falhas TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    ultima_falha_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    bloqueada_em DATETIME NULL,
+    INDEX idx_login_bloqueadas (bloqueada_em)
+) ENGINE=InnoDB
+SQL,
+        'solicitacoes_acesso' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS solicitacoes_acesso (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    tipo ENUM('E-mail', 'Senha', 'Token', 'Termos', 'Site') NOT NULL,
+    email VARCHAR(120) NULL,
+    nome VARCHAR(100) NULL,
+    contato VARCHAR(120) NOT NULL,
+    detalhes VARCHAR(300) NULL,
+    usuario_id INT UNSIGNED NULL,
+    status ENUM('Aberta', 'Atendida') NOT NULL DEFAULT 'Aberta',
+    atendido_por INT UNSIGNED NULL,
+    criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atendida_em DATETIME NULL,
+    INDEX idx_solicitacao_status (status, criada_em),
+    CONSTRAINT fk_solicitacao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_solicitacao_tecnico FOREIGN KEY (atendido_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        'usuario_fotos' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS usuario_fotos (
+    usuario_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    tipo VARCHAR(40) NOT NULL,
+    dados MEDIUMBLOB NOT NULL,
+    atualizada_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_foto_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL,
+        // suspensões e a decisão da coordenação (de onde sai a reincidência)
+        'suspensoes_historico' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS suspensoes_historico (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    origem ENUM('Técnico', 'Sistema') NOT NULL DEFAULT 'Técnico',
+    motivo VARCHAR(300) NOT NULL,
+    iniciada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    iniciada_por INT UNSIGNED NULL,
+    decisao ENUM('Pendente', 'Reativada', 'Mantida') NOT NULL DEFAULT 'Pendente',
+    dias SMALLINT UNSIGNED NULL,
+    decidida_em DATETIME NULL,
+    decidida_por INT UNSIGNED NULL,
+    INDEX idx_suspensao_usuario (usuario_id, decisao),
+    CONSTRAINT fk_suspensao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_suspensao_iniciada FOREIGN KEY (iniciada_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_suspensao_decidida FOREIGN KEY (decidida_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB
+SQL,
+        // agendamentos de professores sem check-in
+        'faltas_checkin' => <<<'SQL'
+CREATE TABLE IF NOT EXISTS faltas_checkin (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    agendamento_id INT UNSIGNED NOT NULL,
+    usuario_id INT UNSIGNED NOT NULL,
+    registrada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    penalizada_em DATETIME NULL,
+    UNIQUE KEY uq_falta_agendamento (agendamento_id),
+    INDEX idx_falta_usuario (usuario_id, penalizada_em),
+    CONSTRAINT fk_falta_agendamento FOREIGN KEY (agendamento_id) REFERENCES agendamentos(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_falta_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL,
     ];
+    $faltasJaExistia = tabelaExiste($pdo, 'faltas_checkin');
     foreach ($tabelas as $nome => $sql) {
         $passo("tabela $nome", fn () => $pdo->exec($sql));
     }
+    if (!$faltasJaExistia) {   // a regra das 4 faltas vale daqui para a frente: o que já passou não conta
+        $passo('faltas_checkin: histórico anterior', function () use ($pdo) {
+            $st = $pdo->prepare("INSERT IGNORE INTO faltas_checkin (agendamento_id, usuario_id, registrada_em, penalizada_em)
+                SELECT a.id, u.id, NOW(), NOW() FROM agendamentos a
+                JOIN usuarios u ON u.email = a.dono_email AND u.perfil = 'Professor'
+                WHERE a.checkin_em IS NULL AND a.data < ?");
+            $st->execute([date('Y-m-d')]);
+        });
+    }
 
+    /* bancos antigos */
     $passo('colunas usuarios', function () use ($pdo) {
         garantirColuna($pdo, 'usuarios', 'foto_perfil', 'VARCHAR(255) NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensa_em', 'DATETIME NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensao_motivo', 'VARCHAR(300) NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensa_por', 'INT UNSIGNED NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensao_resposta', 'VARCHAR(1000) NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensao_resposta_em', 'DATETIME NULL');
+        garantirColuna($pdo, 'usuarios', 'suspensa_ate', 'DATETIME NULL');
     });
     $passo('colunas agendamentos', function () use ($pdo) {
         if (!colunaExiste($pdo, 'agendamentos', 'status_confirmacao')) {
@@ -277,21 +505,39 @@ SQL,
             'cancelado_em'        => 'DATETIME NULL',
             'cancelado_por'       => 'VARCHAR(120) NULL',
             'usuario_id'          => 'INT UNSIGNED NULL',
+            'alunos_faixa'        => 'VARCHAR(8) NULL',   // faixa de alunos do agendamento (1-8, 9-16, 17-24, 25-32 ou 32+)
+            'mais32'              => 'TINYINT(1) NOT NULL DEFAULT 0',   // 1 = pedido para mais de 32 alunos (o técnico aceita ou recusa)
+            'justificativa'       => 'VARCHAR(300) NULL',               // explicação do pedido de 32+
+            'chamado_id'          => 'INT UNSIGNED NULL',               // chamado (chamados_suporte) que guarda o pedido de 32+
+            'mais32_aceito_em'    => 'DATETIME NULL',                   // quando um técnico aceitou o pedido de 32+ (continua Pendente até o professor confirmar)
         ] as $coluna => $definicao) {
             garantirColuna($pdo, 'agendamentos', $coluna, $definicao);
         }
+    });
+    $passo('colunas chamados_suporte', function () use ($pdo) {
+        garantirColuna($pdo, 'chamados_suporte', 'solucao', 'VARCHAR(1000) NULL');   // texto que o técnico escreve ao resolver
+        garantirColuna($pdo, 'chamados_suporte', 'tipo', "VARCHAR(20) NOT NULL DEFAULT 'suporte'");
+    });
+    $passo('colunas plantoes', function () use ($pdo) {
+        garantirColuna($pdo, 'plantoes', 'saida_pendente_em', 'DATETIME NULL');   // bancos que já tinham a tabela
     });
     $passo('colunas equip_manutencao', function () use ($pdo) {
         garantirColuna($pdo, 'equip_manutencao', 'descricao', 'TEXT NULL');
         garantirColuna($pdo, 'equip_manutencao', 'usuario_id', 'INT UNSIGNED NULL');
     });
     $passo('índices agendamentos', function () use ($pdo) {
-        garantirIndice($pdo, 'agendamentos', 'uq_lab_data_periodo', 'lab, data, periodo', true);
+        garantirColuna($pdo, 'agendamentos', 'vaga_ativa', "TINYINT GENERATED ALWAYS AS (IF(status_confirmacao = 'Cancelado', NULL, 1)) STORED");
+        garantirIndice($pdo, 'agendamentos', 'uq_lab_data_periodo_ativa', 'lab, data, periodo, vaga_ativa', true);
+        if (indiceExiste($pdo, 'agendamentos', 'uq_lab_data_periodo')) {
+            $pdo->exec('ALTER TABLE agendamentos DROP INDEX uq_lab_data_periodo');   // o índice antigo não deixava reservar de novo um horário cancelado
+        }
         garantirIndice($pdo, 'agendamentos', 'idx_dono', 'dono_email');
         garantirIndice($pdo, 'agendamentos', 'idx_status_confirmacao', 'status_confirmacao');
         garantirIndice($pdo, 'agendamentos', 'idx_prazo_confirmacao', 'prazo_confirmacao');
+        garantirIndice($pdo, 'agendamentos', 'idx_chamado', 'chamado_id');
     });
 
+    /* dados iniciais (seed) */
     $seed = seedDados();
 
     $passo('seed laboratorios', function () use ($pdo, $seed) {
@@ -309,7 +555,7 @@ SQL,
     $passo('seed equipamentos', function () use ($pdo, $seed) {
         $achaLab = $pdo->prepare('SELECT id FROM laboratorios WHERE slug = ?');
         $insere  = $pdo->prepare('INSERT IGNORE INTO equipamentos (laboratorio_id, nome, patrimonio, quantidade, status) VALUES (?,?,?,1,?)');
-        foreach ($seed['equipamentos'] as $codigo => [$nome, $slugLab, $status]) {
+        foreach ($seed['equipamentos'] as $codigo => [$nome, $slugLab, $status]) {   // a ordem define os ids 1, 2, 3
             $achaLab->execute([$slugLab]);
             $labId = $achaLab->fetchColumn();
             if ($labId !== false) $insere->execute([(int)$labId, $nome, $codigo, $status]);
@@ -319,7 +565,7 @@ SQL,
         $existe = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE email = ?');
         $turma  = $pdo->prepare('SELECT id FROM turmas WHERE codigo_turma = ?');
         $insere = $pdo->prepare('INSERT INTO usuarios (nome, email, senha_hash, perfil, matricula, turma_id, foto_perfil) VALUES (?,?,?,?,?,?,?)');
-        foreach ($seed['usuarios'] as [$nome, $email, $senha, $perfil, $matricula, $codigoTurma, $foto]) {
+        foreach ($seed['usuarios'] as [$nome, $email, $senha, $perfil, $matricula, $codigoTurma, $foto]) {   // $senha = hash
             $existe->execute([$email]);
             if ((int)$existe->fetchColumn() > 0) continue;
             $turmaId = null;
@@ -328,7 +574,40 @@ SQL,
                 $achou = $turma->fetchColumn();
                 $turmaId = $achou === false ? null : (int)$achou;
             }
-            $insere->execute([$nome, $email, $senha, $perfil, $matricula, $turmaId, $foto !== '' ? $foto : null]);
+            $insere->execute([$nome, $email, $senha, $perfil, $matricula, $turmaId, null]);   // $senha já é o hash; a foto vai para o banco no passo 'fotos dos técnicos no banco'
+        }
+    });
+    $passo('fotos dos técnicos no banco', function () use ($pdo, $seed) {
+        // as fotos-semente podem estar em banco/fotos_tecnicos/ ou em img/tecnicos/ (a que existir)
+        $pastas = [__DIR__ . '/fotos_tecnicos/', dirname(__DIR__) . '/img/tecnicos/'];
+        $tipos = ['webp' => 'image/webp', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'];
+        $conta = $pdo->prepare('SELECT id, foto_perfil FROM usuarios WHERE email = ?');
+        $tem   = $pdo->prepare('SELECT COUNT(*) FROM usuario_fotos WHERE usuario_id = ?');
+        foreach ($seed['usuarios'] as [$nome, $email, $senha, $perfil, $matricula, $codigoTurma, $foto]) {
+            if ($foto === '') continue;
+            $arquivo = '';
+            foreach ($pastas as $pasta) {
+                if (is_file($pasta . basename($foto))) { $arquivo = $pasta . basename($foto); break; }
+            }
+            $ext = strtolower(pathinfo($arquivo, PATHINFO_EXTENSION));
+            if ($arquivo === '' || !isset($tipos[$ext])) continue;
+            $conta->execute([$email]);
+            $u = $conta->fetch();
+            if (!$u) continue;
+            $tem->execute([(int)$u['id']]);
+            if ((int)$tem->fetchColumn() > 0) continue;                                     // já tem foto no banco (inclusive uma enviada pela própria pessoa)
+            $atual = (string)($u['foto_perfil'] ?? '');
+            // sem linha em usuario_fotos, 'foto.php?...' é referência quebrada (banco copiado de outro PC): restaura.
+            // Só não mexe se a pessoa apontou para outro tipo de caminho.
+            if ($atual !== '' && !str_starts_with($atual, 'img/tecnicos/') && !str_starts_with($atual, 'foto.php?')) continue;
+            $dados = (string)file_get_contents($arquivo);
+            $ins = $pdo->prepare('INSERT INTO usuario_fotos (usuario_id, tipo, dados) VALUES (?, ?, ?)');
+            $ins->bindValue(1, (int)$u['id'], PDO::PARAM_INT);
+            $ins->bindValue(2, $tipos[$ext]);
+            $ins->bindValue(3, $dados, PDO::PARAM_LOB);
+            $ins->execute();
+            $pdo->prepare('UPDATE usuarios SET foto_perfil = ? WHERE id = ?')
+                ->execute(['foto.php?id=' . (int)$u['id'] . '&v=' . substr(sha1($dados), 0, 8), (int)$u['id']]);
         }
     });
     $passo('seed tokens_acesso', function () use ($pdo, $seed) {
@@ -338,13 +617,109 @@ SQL,
         }
     });
     $passo('seed horarios_fixos', function () use ($pdo, $seed) {
-        if ((int)$pdo->query('SELECT COUNT(*) FROM horarios_fixos')->fetchColumn() > 0) return;
+        if ((int)$pdo->query('SELECT COUNT(*) FROM horarios_fixos')->fetchColumn() > 0) return;   // já tem: não mexe
         $st = $pdo->prepare('INSERT IGNORE INTO horarios_fixos (lab, dia, periodo, turma, resp, equip, sem_checkin) VALUES (?,?,?,?,?,?,?)');
         foreach ($seed['horarios_fixos'] as $h) {
             $st->execute([$h['lab'], $h['dia'], $h['periodo'], $h['turma'], $h['resp'], implode(',', $h['equip']), empty($h['checkin']) && array_key_exists('checkin', $h) ? 1 : 0]);
         }
     });
 
+    $passo('laboratórios 1 e 2 (nomes formais)', function () use ($pdo) {
+        $antigos = [
+            'redes'       => ['Lab de Redes',          'Laboratório de Redes 1'],
+            'eletronica'  => ['Lab de Eletrônica',     'Laboratório de Eletrônica 1'],
+            'automacao'   => ['Lab de Automação',      'Laboratório de Automação 1'],
+            'informatica' => ['Lab de Informática 2',  'Laboratório de Informática 1'],
+        ];
+        $st = $pdo->prepare('UPDATE laboratorios SET nome = ? WHERE slug = ? AND nome = ?');
+        foreach ($antigos as $slug => [$velho, $novo]) $st->execute([$novo, $slug, $velho]);
+    });
+    $passo('equipamentos de cada tipo de laboratório', function () use ($pdo) {
+        $pdo->exec("UPDATE equipamentos e
+                    JOIN laboratorios de   ON de.id = e.laboratorio_id AND de.slug = 'informatica'
+                    JOIN laboratorios para ON para.slug = 'automacao'
+                    SET e.laboratorio_id = para.id
+                    WHERE e.patrimonio = 'IMP-3D'");
+        $pdo->exec("UPDATE horarios_fixos SET equip = '' WHERE lab = 'informatica' AND equip = 'OSC-02'");
+    });
+
+    $passo('professores reais nos horários fixos de exibição', function () use ($pdo) {
+        $ficticios = ['Prof. Bruno Dias', 'Profa. Ana Souza', 'Profa. Renata Cardoso', 'Prof. Paulo Mendes', 'Prof. Marcos Tavares',
+                      'Prof. André Nunes', 'Prof. Lucas Pereira', 'Profa. Beatriz Lima', 'Prof. Rafael Alves', 'Profa. Carla Dias', 'Prof. Henrique Souza'];
+        $porTurma = [
+            'ADS 2A' => 'Prof. William Reis',
+            'ADS 3C' => 'Prof. William Reis',
+            'Automação 3A' => 'Prof. Gustavo Paiva',
+            'ELT 2A' => 'Prof. Rodrigo Alvarez',
+            'ELT 3B' => 'Prof. Rodrigo Alvarez',
+            'Eletrônica 1A' => 'Prof. Gustavo Paiva',
+            'Eletrônica 2C' => 'Prof. Gustavo Paiva',
+            'INF 1A' => 'Prof. Rodrigo Alvarez',
+            'INF 2A' => 'Prof. Rodrigo Alvarez',
+            'INF 3B' => 'Prof. Rodrigo Alvarez',
+            'Mecatrônica 2B' => 'Prof. Gustavo Paiva',
+            'Mecatrônica 3B' => 'Prof. Gustavo Paiva',
+            'Projeto Integrador' => 'Prof. Rodrigo Alvarez',
+            'Projeto Integrador B' => 'Prof. Rodrigo Alvarez',
+            'Redes 3B' => 'Prof. William Reis',
+            'SI 4A' => 'Prof. William Reis',
+            'TADS 1A' => 'Prof. Rodrigo Alvarez'
+        ];
+        $marcas = implode(',', array_fill(0, count($ficticios), '?'));
+        $st = $pdo->prepare("UPDATE horarios_fixos SET resp = ? WHERE turma = ? AND resp IN ($marcas)");
+        foreach ($porTurma as $turma => $professor) $st->execute(array_merge([$professor, $turma], $ficticios));
+
+    });
+
+    $passo('turmas por curso, semestre e período', function () use ($pdo) {
+        $horariosFixos = [
+            'INF 1A' => '1MD',
+            'ELT 3B' => '3TC',
+            'INF 2A' => '2TD',
+            'ELT 2A' => '2MD',
+            'TADS 1A' => '3MD',
+            'Projeto Integrador' => '4TD',
+            'Projeto Integrador B' => '4NC',
+            'INF 3B' => '4MD',
+            'ADS 2A' => '2MC',
+            'SI 4A' => '4TC',
+            'Redes 3B' => '3MC',
+            'ADS 3C' => '3TD',
+            'Eletrônica 1A' => '1MA',
+            'Mecatrônica 2B' => '2TM',
+            'Eletrônica 2C' => '2NA',
+            'Automação 3A' => '3MA',
+            'Mecatrônica 3B' => '3TM'
+        ];
+        $st = $pdo->prepare('UPDATE horarios_fixos SET turma = ? WHERE turma = ?');
+        foreach ($horariosFixos as $velha => $nova) $st->execute([$nova, $velha]);
+
+        $pdo->exec("DELETE FROM turmas WHERE codigo_turma NOT REGEXP '^[1-4][MTN][AMDC]$'
+                    AND id NOT IN (SELECT turma_id FROM usuarios WHERE turma_id IS NOT NULL)");
+    });
+
+    $passo('agenda com um horário por dia + novos professores', function () use ($pdo, $seed) {
+        $chave = fn (array $h): string => implode('|', [$h['lab'], $h['dia'], $h['periodo'], $h['turma'], $h['resp']]);
+        $doSeed = array_map($chave, $seed['horarios_fixos']);
+        $doBanco = array_map($chave, $pdo->query('SELECT lab, dia, periodo, turma, resp FROM horarios_fixos')->fetchAll());
+        sort($doSeed); sort($doBanco);
+        if ($doSeed === $doBanco) return;
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec('DELETE FROM horarios_fixos');
+            $ins = $pdo->prepare('INSERT INTO horarios_fixos (lab, dia, periodo, turma, resp, equip, sem_checkin) VALUES (?,?,?,?,?,?,?)');
+            foreach ($seed['horarios_fixos'] as $h) {
+                $ins->execute([$h['lab'], $h['dia'], $h['periodo'], $h['turma'], $h['resp'], implode(',', $h['equip']),
+                               array_key_exists('checkin', $h) && empty($h['checkin']) ? 1 : 0]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+    });
+
+    /* chaves estrangeiras */
     $passo('fk agendamentos', function () use ($pdo) {
         garantirChaveEstrangeira($pdo, 'agendamentos', 'fk_agendamentos_usuario',
             'FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL');
@@ -358,6 +733,7 @@ SQL,
             'FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL');
     });
 
+    /* migração de dados de versões antigas */
     $passo('equipamentos das reservas', function () use ($pdo) {
         $achaId = $pdo->prepare('SELECT id FROM equipamentos WHERE patrimonio = ?');
         $liga   = $pdo->prepare('INSERT IGNORE INTO agendamento_equipamentos (agendamento_id, equipamento_id) VALUES (?, ?)');
@@ -372,69 +748,28 @@ SQL,
         }
     });
     $passo('manutenção', function () use ($pdo) {
+        // equipamentos.status e equip_manutencao precisam concordar
         $pdo->exec("UPDATE equipamentos e JOIN equip_manutencao m ON m.equip_id = e.id SET e.status = 'manutencao' WHERE e.status <> 'manutencao'");
         $pdo->exec("INSERT IGNORE INTO equip_manutencao (equip_id) SELECT id FROM equipamentos WHERE status = 'manutencao'");
     });
 
-    $passo('exemplos de demonstração', function () use ($pdo) {
-        $fuso = new DateTimeZone('America/Sao_Paulo');
-        $diaUtil = function (int $n) use ($fuso): string {
-            $d = new DateTime('today', $fuso);
-            $sentido = $n < 0 ? '-1 day' : '+1 day';
-            for ($resta = abs($n); $resta > 0;) {
-                $d->modify($sentido);
-                if ((int)$d->format('N') <= 5) $resta--;
-            }
-            return $d->format('Y-m-d');
-        };
-        $achaUsuario = $pdo->prepare('SELECT id FROM usuarios WHERE email = ?');
-        $idDe = function (string $email) use ($achaUsuario): ?int {
-            $achaUsuario->execute([$email]);
-            $id = $achaUsuario->fetchColumn();
-            return $id === false ? null : (int)$id;
-        };
+    /* contas de demonstração (removidas: o acesso sem conta agora é o de visitante) */
+    $passo('remover contas de demonstração', function () use ($pdo) {
+        $emails = ['nicolas.bonetti@labschedule.edu.br', 'william.reis@labschedule.edu.br', 'tecnico@labschedule.edu.br'];
+        $marcas = implode(',', array_fill(0, count($emails), '?'));
+        $pdo->prepare("DELETE FROM agendamentos WHERE dono_email IN ($marcas)")->execute($emails);   // reservas de exemplo dessas contas
+        $pdo->prepare("DELETE FROM usuarios WHERE email IN ($marcas)")->execute($emails);
+    });
 
-        if ((int)$pdo->query('SELECT COUNT(*) FROM agendamentos')->fetchColumn() === 0) {
-            $andre = ['andre.nogueira@labschedule.edu.br', 'Prof. André Nogueira'];
-            $carla = ['carla.mendes@labschedule.edu.br',   'Téc. Carla Mendes'];
-            $exemplos = [
-                ['automacao', $diaUtil(-1), 'n', 'Automação 3A', $andre, ['CLP-01'], '19:04:00', '21:52:00'],
-                ['redes',     $diaUtil(-2), 'n', 'ADS 3C',       $andre, [],         null,       null],
-                ['automacao', $diaUtil(2),  'n', 'Automação 3A', $andre, ['CLP-01'], null,       null],
-                ['redes',     $diaUtil(3),  'n', 'Redes 3B',     $carla, [],         null,       null],
-                ['redes',     $diaUtil(4),  'n', 'SI 4A',        $andre, ['SW-03'],  null,       null],
-            ];
-            $achaEquip = $pdo->prepare('SELECT id FROM equipamentos WHERE patrimonio = ?');
-            $liga = $pdo->prepare('INSERT IGNORE INTO agendamento_equipamentos (agendamento_id, equipamento_id) VALUES (?, ?)');
-            $insere = $pdo->prepare("INSERT INTO agendamentos (lab, data, periodo, turma, dono_email, resp, usuario_id, status_confirmacao, confirmado_em, checkin_em, checkout_em)
-                                     VALUES (?,?,?,?,?,?,?, 'Confirmado', ?, ?, ?)");
-            foreach ($exemplos as [$lab, $data, $periodo, $turma, [$email, $resp], $equip, $entrada, $saida]) {
-                $insere->execute([$lab, $data, $periodo, $turma, $email, $resp, $idDe($email), date('Y-m-d H:i:s'),
-                                  $entrada ? "$data $entrada" : null, $saida ? "$data $saida" : null]);
-                $agendamentoId = (int)$pdo->lastInsertId();
-                foreach ($equip as $codigo) {
-                    $achaEquip->execute([$codigo]);
-                    $equipId = $achaEquip->fetchColumn();
-                    if ($equipId !== false) $liga->execute([$agendamentoId, (int)$equipId]);
-                }
-            }
-        }
+    /* pedidos de suporte da tela de login: além de e-mail/senha/token, termos e site */
+    $passo('tipos de solicitacoes_acesso', function () use ($pdo) {
+        $pdo->exec("ALTER TABLE solicitacoes_acesso MODIFY COLUMN tipo ENUM('E-mail', 'Senha', 'Token', 'Termos', 'Site') NOT NULL");
+    });
 
-        if ((int)$pdo->query('SELECT COUNT(*) FROM diario')->fetchColumn() === 0) {
-            $ontem = $diaUtil(-1);
-            $antes = $diaUtil(-2);
-            $lab = 'Lab de Automação';
-            $linhas = [
-                ["$antes 07:41:00", 'Entrou no painel.',                                          'Técnico',   'Carla Mendes'],
-                ["$antes 13:20:00", 'Entrou no painel.',                                          'Aluno',     'Bia Santos'],
-                ["$antes 19:15:00", 'Aviso enviado: ADS 3C no Lab de Redes passou de 15 min sem check-in.', 'Sistema', ''],
-                ["$ontem 18:58:00", 'Entrou no painel.',                                          'Professor', 'André Nogueira'],
-                ["$ontem 19:04:00", "Check-in feito: Automação 3A no $lab.",                      'Professor', 'André Nogueira'],
-                ["$ontem 21:52:00", "Check-out feito: Automação 3A saiu do $lab.",                'Professor', 'André Nogueira'],
-            ];
-            $st = $pdo->prepare('INSERT INTO diario (quando, texto, autor, autor_nome) VALUES (?, ?, ?, ?)');
-            foreach ($linhas as $l) $st->execute($l);
-        }
+    /* diário: turma e destinatário */
+    $passo('diário: turma e destinatário', function () use ($pdo) {
+        garantirColuna($pdo, 'diario', 'turma', 'VARCHAR(40) NULL');
+        garantirColuna($pdo, 'diario', 'usuario_alvo', 'INT UNSIGNED NULL');
     });
 
     if ($erros === 0) {

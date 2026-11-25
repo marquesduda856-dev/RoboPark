@@ -1,0 +1,114 @@
+/* gerenciar_perfis.css - página de gerenciamento de perfis. */
+
+.tabela-rolagem { overflow-x: auto; }
+.btn-primario:disabled { opacity: .5; cursor: not-allowed; }
+
+/* cartões de resumo */
+.perfis-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.perfis-resumo-item {
+  background: var(--bg-card); border: 1px solid var(--borda); border-radius: 14px; padding: 12px 16px;
+  display: grid; gap: 2px;
+}
+.perfis-resumo-item strong { font-size: 1.6rem; font-weight: 800; line-height: 1.1; color: var(--acento); }
+.perfis-resumo-item span { font-size: 13px; color: var(--texto-suave); }
+
+/* busca e filtros */
+.perfis-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.perfis-busca {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px;
+  padding: 0 12px; border: 1px solid var(--borda); border-radius: 10px;
+}
+.perfis-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(76, 201, 217, .15); }
+.perfis-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--texto); font: inherit; padding: 9px 0; }
+.perfis-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.perfis-chip {
+  padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  color: var(--texto-suave); background: transparent; border: 1px solid var(--borda); border-radius: 99px;
+}
+.perfis-chip:hover { background: var(--hover); color: var(--texto); }
+.perfis-chip.ativo { color: #fff; background: linear-gradient(90deg, var(--pri), var(--pri2)); border-color: transparent; }
+
+/* tabela */
+.tabela-perfis td { vertical-align: middle; }
+.tabela-perfis tr[hidden] { display: none; }
+.tabela-perfis.sem-col-turma .col-turma { display: none; }   /* abas Professores e Técnicos: sem a coluna de turma / matrícula */
+.perfis-verificado { display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.perfis-verificado .selo-verificado-icon { width: 16px; height: 16px; }
+.tabela-perfis small { display: block; color: var(--texto-suave); }
+.perfis-usuario { display: flex; align-items: center; gap: 12px; }
+.perfis-usuario .avatar { flex: none; }
+.perfis-voce {
+  margin-left: 6px; padding: 1px 8px; font-size: 11px; font-weight: 700; vertical-align: middle;
+  color: var(--acento); border: 1px solid var(--acento); border-radius: 99px;
+}
+/* mesmas cores do Diário */
+.selo-perfil-aluno     { background: var(--ok-bg);   border-color: var(--ok); }
+.selo-perfil-professor { background: var(--info-bg); border-color: var(--info); }
+.selo-perfil-tecnico   { background: var(--tec-bg);  border-color: var(--tec); }
+
+.perfis-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.perfis-acoes form { margin: 0; }
+.btn-perigo { color: var(--erro); border-color: var(--erro); }
+.btn-perigo:hover { background: var(--erro-bg); }
+.perfis-vazio { margin: 12px 0 0; color: var(--texto-suave); }
+
+/* modais */
+.perfis-mostrar-senha { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-suave); cursor: pointer; }
+.perfis-dica.erro { color: var(--erro); }
+.perfis-dica.ok { color: var(--ok); }
+.perfis-senha-para { margin: 0; color: var(--texto-suave); }
+.perfis-senha-para strong { color: var(--texto); }
+
+@media (max-width: 640px) {
+  .perfis-acoes { justify-content: flex-start; }
+  .form-grupo-2col { grid-template-columns: 1fr; }
+}
+
+/* o cartão do formulário já tem borda e sombra */
+dialog.modal.modal-perfis {
+  width: min(440px, calc(100vw - 24px)); background: transparent; border: 0; border-radius: 0; overflow: visible;
+}
+dialog.modal.modal-perfis .perfil-modal-card { width: 100%; box-sizing: border-box; max-height: 88vh; overflow-y: auto; }
+
+/* avatar clicável + modal "Ver perfil" */
+.perfis-avatar-btn { flex: none; padding: 0; border: 0; background: none; border-radius: 50%; cursor: zoom-in; transition: transform .2s; }
+.perfis-avatar-btn:hover { transform: scale(1.08); }
+.perfis-avatar-btn:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.perfis-ver { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 4px 0 8px; }
+.perfis-ver h3 { margin: 0; font-size: 1.25rem; }
+.perfis-ver-foto {
+  width: min(260px, 70vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  border: 3.5px solid var(--acento); background: #1e293b; color: #fff;
+  display: grid; place-items: center; font-size: 5rem; font-weight: 800;
+}
+.perfis-ver-foto img { width: 100%; height: 100%; object-fit: cover; }
+.perfis-ver-dados { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 8px 0 0; text-align: left; width: 100%; }
+.perfis-ver-dados dt { color: var(--texto-suave); font-size: 13px; }
+.perfis-ver-dados dd { margin: 0; font-weight: 600; word-break: break-word; }
+
+.perfis-pendente { align-self: center; font-size: 13px; font-weight: 600; color: var(--warn); }
+
+/* bloqueio por tentativas de login + pedidos de ajuda */
+.perfis-resumo-alerta strong { color: var(--warn); }
+.perfis-bloqueada { display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--warn); }
+.perfis-acessos h2 { margin: 0 0 4px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+.perfis-acessos-qtd { background: var(--warn-bg); color: var(--warn); border-radius: 999px; padding: 1px 9px; font-size: 13px; }
+.perfis-acessos-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.perfis-acesso { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; }
+.perfis-acesso-info { display: grid; gap: 2px; min-width: 0; }
+.perfis-acesso-info small { color: var(--texto-suave); word-break: break-word; }
+.perfis-acesso-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.perfis-acesso-acoes form { margin: 0; }
+
+.perfis-ver-dados [hidden] { display: none; }
+
+/* suspensão de conta */
+.perfis-suspensa { display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--erro); }
+.perfis-suspensa-texto { display: block; max-width: 420px; color: var(--texto-suave); word-break: break-word; }
+.perfis-suspensa-resposta { color: var(--texto); }
+.form-grupo textarea {
+  width: 100%; padding: 10px 14px; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.95rem;
+  background-color: var(--bg, #0a1620); border: 1px solid var(--borda, #25404f); border-radius: 10px; color: var(--texto, #fff); outline: none;
+}
+.form-grupo textarea:focus { border-color: var(--acento, #4cc9d9); box-shadow: 0 0 0 3px rgba(76, 201, 217, 0.15); }
+.btn-perigo-solido { background: var(--erro); }

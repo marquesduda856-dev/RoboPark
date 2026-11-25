@@ -1,0 +1,19 @@
+/* bloqueios.css - página de bloqueio de laboratórios. */
+
+.cartao h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.form-bloqueio { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; align-items: end; }
+.form-bloqueio label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; color: var(--texto-suave); }
+.form-bloqueio label small { font-weight: 400; }
+.form-bloqueio input[type="date"], .form-bloqueio input[type="text"], .form-bloqueio select {
+  width: 100%; padding: 10px 12px; font: inherit; color: var(--texto); background: transparent;
+  border: 1px solid var(--borda); border-radius: 10px; box-sizing: border-box;
+}
+.form-bloqueio select option { color: #111; background: #fff; }
+.form-bloqueio-largo { grid-column: 1 / -1; }
+.form-bloqueio-check { display: flex !important; gap: 10px; align-items: flex-start; font-weight: 400 !important; color: var(--texto) !important; }
+.form-bloqueio-check input { margin-top: 3px; }
+.tabela-rolagem { overflow-x: auto; }
+.bloqueio-motivo { white-space: normal; min-width: 200px; max-width: 360px; overflow-wrap: anywhere; }
+.tabela-equip small { display: block; color: var(--texto-suave); }
+.selo-bloqueio-agora { background: var(--warn-bg); border: 1px solid var(--warn); }
+.bloqueios-vazio { margin: 0; color: var(--texto-suave); }

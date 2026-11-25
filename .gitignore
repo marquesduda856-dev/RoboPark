@@ -1,6 +1,7 @@
 .env
 .idea/
 .vscode/
-
-
 app/banco/config.local.php
+app/config/email.local.php
+.DS_Store
+Thumbs.db

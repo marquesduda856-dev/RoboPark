@@ -1,0 +1,2 @@
+# Pasta interna: só o PHP do próprio site lê estes arquivos; o navegador não pode abri-los direto.
+Require all denied

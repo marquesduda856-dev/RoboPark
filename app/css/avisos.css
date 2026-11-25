@@ -1,0 +1,20 @@
+/* avisos.css - avisos do sistema (Meus agendamentos e Agenda). */
+
+.avisos-sistema { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.aviso-sis {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--borda); border-left-width: 4px;
+}
+.aviso-sis-icone { font-size: 18px; line-height: 1.3; }
+.aviso-sis-texto { display: grid; gap: 2px; font-size: 14px; min-width: 0; }
+.aviso-sis-texto span { color: var(--texto-suave); overflow-wrap: anywhere; }
+.aviso-sis-sem-checkin { border-left-color: var(--warn); background: var(--warn-bg); }
+.aviso-sis-checkin     { border-left-color: var(--ok);   background: var(--ok-bg); }
+.aviso-sis-checkout    { border-left-color: var(--info); background: var(--info-bg); }
+.aviso-sis-lembrete    { border-left-color: var(--erro); background: var(--erro-bg); }
+.aviso-sis-cancelado   { border-left-color: var(--erro); background: transparent; }
+.avisos-vazio { margin: 0; color: var(--texto-suave); font-size: 14px; }
+.cartao-avisos { padding: 16px; }
+.cartao-avisos h2 { margin: 0 0 4px; font-size: 18px; }
+.cartao-avisos .avisos-legenda { margin: 0 0 10px; color: var(--texto-suave); font-size: 13px; }

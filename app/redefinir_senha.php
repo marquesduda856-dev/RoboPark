@@ -1,7 +1,9 @@
 <?php
+/* redefinir_senha.php - abre pelo link do e-mail e grava a nova senha. */
+
 require __DIR__ . '/init.php';
-require_once __DIR__ . '/usuarios.php';
-require_once __DIR__ . '/recuperacao_layout.php';
+require_once __DIR__ . '/logica/usuarios.php';
+require_once __DIR__ . '/componentes/recuperacao_layout.php';
 
 $token    = (string)($_POST['token'] ?? $_GET['token'] ?? '');
 $erro     = '';

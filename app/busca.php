@@ -1,6 +1,8 @@
 <?php
-require_once __DIR__ . '/dados.php';
-require_once __DIR__ . '/diario_dados.php';
+/* busca.php - busca global do topo; devolve as sugestões em JSON. */
+
+require_once __DIR__ . '/logica/agenda_dados.php';
+require_once __DIR__ . '/logica/diario_dados.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -32,20 +34,25 @@ $adicionar = static function (string $tipo, string $titulo, string $descricao, s
     $achados[] = ['tipo'=>$tipo, 'titulo'=>$titulo, 'descricao'=>$descricao, 'url'=>$url, '_chave'=>$chave];
 };
 
+// laboratórios
 foreach ($labs as $slug => $nome) {
     $adicionar('Laboratório', $nome, 'Consulte horários e disponibilidade', 'agenda.php?lab=' . rawurlencode($slug));
 }
 
-foreach ($equipamentos as $eq) {
-    $adicionar('Equipamento', $eq['nome'], $eq['codigo'] . ' · ' . $eq['lab'] . ' · ' . ($eq['status'] ?? ''), 'equip.php');
+// Equipamentos (dados compartilhados do projeto)
+foreach (podeVerEquipamentos() ? $equipamentos : [] as $eq) {
+    $statusEquip = ['disponivel' => 'Disponível', 'em-uso' => 'Em uso', 'manutencao' => 'Em manutenção'][$eq['status'] ?? ''] ?? ($eq['status'] ?? '');
+    $adicionar('Equipamento', $eq['nome'], $eq['codigo'] . ' · ' . $eq['lab'] . ' · ' . $statusEquip, 'equip.php?area=' . preg_replace('/-\d+$/', '', (string)$eq['lab_slug']) . '#equip-' . (int)$eq['id']);
 }
 
+// turmas e responsáveis dos horários fixos
 foreach ($agendamentos as $ag) {
     $labNome = $labs[$ag['lab']] ?? $ag['lab'];
     $adicionar('Turma', $ag['turma'], $labNome . ' · ' . $ag['resp'], 'agenda.php?lab=' . rawurlencode($ag['lab']));
     $adicionar('Responsável', $ag['resp'], 'Turma ' . $ag['turma'] . ' · ' . $labNome, 'agenda.php?lab=' . rawurlencode($ag['lab']));
 }
 
+// reservas cadastradas no sistema (sem interromper a busca se o banco estiver indisponível)
 try {
     $inicioSemana = segundaDaSemana(date('Y-m-d'));
     $reservas = reservasDaSemana($agendamentos, $inicioSemana, date('Y-m-d'), (int)date('G') * 60 + (int)date('i'));
@@ -62,6 +69,7 @@ try {
     error_log('LabSchedule busca/agendamentos: ' . $e->getMessage());
 }
 
+// Diário: busca nos registros recentes, quando o banco estiver disponível
 try {
     foreach (listarDiario(100) as $ev) {
         $quando = date('d/m/Y H:i', strtotime($ev['quando']));

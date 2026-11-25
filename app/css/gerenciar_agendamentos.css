@@ -1,0 +1,23 @@
+/* gerenciar_agendamentos.css - página de agendamentos do técnico (o resto vem do meus_agendamentos.css). */
+
+.tabela-gerenciar { min-width: 980px; }
+.tabela-gerenciar .col-quem { white-space: nowrap; }
+.tabela-gerenciar .quem-nome { display: block; margin-top: 2px; font-weight: 600; white-space: normal; }
+.tabela-gerenciar .col-acao { max-width: 330px; }
+.tabela-gerenciar .acoes-linha { justify-content: flex-end; }
+.tabela-gerenciar .acoes-linha .btn-secundario,
+.tabela-gerenciar .acoes-linha .btn-primario { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+
+/* tipo de usuário que fez o agendamento */
+.selo-perfil {
+  display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--borda); background: var(--hover);
+}
+.selo-perfil-professor { background: var(--info-bg); border-color: var(--info); }
+.selo-perfil-tecnico   { background: var(--tec-bg);  border-color: var(--tec); }
+
+.btn-perigo { border-color: var(--erro); color: var(--erro); }
+.btn-perigo:hover { background: var(--erro-bg); }
+
+dialog.modal .form-agendamento select { width: 100%; }
+dialog.modal .modal-acoes { display: flex; gap: 8px; justify-content: flex-end; }

@@ -1,5 +1,6 @@
 USE integrador;
 
+-- Horário fixo semanal dos laboratórios (se repete toda semana). Os dados iniciais vêm de app/banco/seed.php.
 CREATE TABLE IF NOT EXISTS horarios_fixos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     lab VARCHAR(30) NOT NULL,

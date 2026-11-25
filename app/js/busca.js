@@ -1,3 +1,5 @@
+/* busca.js - sugestões da busca global. */
+
 (() => {
   const campo = document.getElementById('busca-global');
   const painel = document.getElementById('busca-resultados');

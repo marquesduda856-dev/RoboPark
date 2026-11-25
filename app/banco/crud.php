@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+/* crud.php - funções simples de banco: create, read, update e delete. */
+
 function identifier(string $name): string
 {
     if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name)) {
@@ -11,6 +13,7 @@ function identifier(string $name): string
     return "`{$name}`";
 }
 
+// insere um registro e devolve seu ID
 function create(PDO $pdo, string $table, array $data): string
 {
     if ($data === []) {
@@ -28,6 +31,7 @@ function create(PDO $pdo, string $table, array $data): string
     return $pdo->lastInsertId();
 }
 
+// lista registros
 function readAll(PDO $pdo, string $table, ?string $where = null, array $params = []): array
 {
     $table = identifier($table);
@@ -43,6 +47,7 @@ function readAll(PDO $pdo, string $table, ?string $where = null, array $params =
     return $statement->fetchAll();
 }
 
+// busca o primeiro registro correspondente
 function read(PDO $pdo, string $table, ?string $where = null, array $params = []): array|false
 {
     $table = identifier($table);
@@ -58,6 +63,7 @@ function read(PDO $pdo, string $table, ?string $where = null, array $params = []
     return $statement->fetch();
 }
 
+// atualiza registros e devolve a quantidade alterada
 function update(PDO $pdo, string $table, array $data, string $where, array $params = []): int
 {
     if ($data === []) {
@@ -81,6 +87,7 @@ function update(PDO $pdo, string $table, array $data, string $where, array $para
     return $statement->rowCount();
 }
 
+// exclui registros e devolve a quantidade removida
 function delete(PDO $pdo, string $table, string $where, array $params = []): int
 {
     if (trim($where) === '') {

@@ -1,83 +1,283 @@
-.s-use, .s-soon {
-    background: var(--oks);
-    border-color: var(--ok);
+/* home.css - conteúdo da tela inicial (menu, barra do topo e rodapé ficam no fixos.css). */
+
+/* cor de erro/atraso */
+:root { --bad: #d6333a; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bad: #ff7a80; }
+}
+:root[data-theme="dark"] { --bad: #ff7a80; }
+
+.painel {
+    --card: var(--bg-card);
+    --ink: var(--texto);
+    --mut: var(--texto-suave);
+    --line: var(--borda);
+    --acc: var(--acento);
+    --accs: var(--info-bg);
+    --oks: var(--ok-bg);
+    --warns: var(--warn-bg);
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
     color: var(--ink);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    line-height: 1.5;
 }
 
-.s-wait {
-    background: var(--warns);
-    border-color: var(--warn);
+.painel h1,
+.painel h2,
+.painel .disp {
+    font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif;
+    letter-spacing: -.02em;
+    margin: 0;
+}
+
+:where(.painel) button { cursor: pointer; font-family: inherit; }
+.painel :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.btn {
+    border: 1px solid var(--line);
+    background: var(--card);
     color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
 }
 
-.s-ghost {
-    background: repeating-linear-gradient(135deg, var(--warns) 0 6px, transparent 6px 12px) !important;
-    border: 1px dashed var(--warn) !important;
-    color: var(--ink) !important;
+.btn-p {
+    background: linear-gradient(90deg, var(--pri), var(--pri2));
+    border-color: transparent;
+    color: #fff;
 }
 
-.s-done {
-    background: var(--bg);
-    border-color: var(--line);
+.chip {
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
     color: var(--mut);
+    white-space: nowrap;
 }
 
-.cf {
-    box-shadow: 0 0 0 2px var(--bad) !important;
+/* régua de horário */
+.simbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
 }
 
+.simbar .disp { font-size: 1.5rem; font-weight: 800; min-width: 74px; }
+.simbar [hidden] { display: none; }
+.simbar .btn { white-space: nowrap; padding: 4px 12px; font-size: 12px; }
+.simbar .regua { flex: 1; min-width: 0; position: relative; padding-bottom: 14px; }
+.simbar input[type="range"] { display: block; width: 100%; height: 28px; margin: 0; accent-color: var(--pri2); }
+
+/* marcas de abertura (07:45) e fechamento (22:00) sobre a régua */
+.regua__marca {
+    position: absolute;
+    top: 0;
+    left: calc(8px + (100% - 16px) * var(--p));   /* 8px = metade do botão do range */
+    font-size: 10px;
+    line-height: 12px;
+    color: var(--mut);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.regua__marca i { position: absolute; top: 0; left: 0; width: 2px; height: 28px; margin-left: -1px; background: var(--mut); opacity: .7; border-radius: 1px; }
+.regua__marca--abre  { padding: 30px 0 0 0; transform: translateX(-1px); }
+.regua__marca--fecha { padding: 30px 0 0 0; transform: translateX(calc(-100% + 1px)); text-align: right; }
+.regua__marca--fecha i { left: 100%; }
+
+/* cabeçalho */
+.cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.cabecalho h1 { font-size: 2.25rem; font-weight: 800; line-height: 1.15; }
+.cabecalho p { margin: 0; color: var(--mut); }
+
+/* indicadores */
 .indicadores-uso {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
-    margin-bottom: 24px;
 }
 
-.indicador { padding: 16px; display: grid; }
-.indicador-valor { font-size: 2.2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-family: 'Bricolage Grotesque', sans-serif; }
-.indicador-valor-primario { color: var(--pri); }
-.indicador-valor-ok { color: var(--ok); }
+.indicador { padding: 16px; display: flex; flex-direction: column; }
+.indicador-valor { font-family: 'Bricolage Grotesque', sans-serif; font-size: 2.25rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .indicador-valor-alerta { color: var(--bad); }
+.indicador-valor-aviso { color: var(--warn); }
+.indicador-valor-primario { color: var(--pri); }
 .indicador-rotulo { font-size: 14px; color: var(--mut); }
+
+/* precisa de você */
+.secao { padding: 16px; }
+.secao h2 { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+
+.pendencias { list-style: none; margin: 0; padding: 0; }
+.pendencia {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+.pendencia strong { display: block; }
+.pendencia small { color: var(--mut); font-size: 14px; }
+.pendencia form { margin: 0; }
+.vazio { margin: 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--mut); }
+
+/* hoje por período */
+.rolagem { overflow-x: auto; }
 
 .linha-tempo {
     display: grid;
-    grid-template-columns: 150px 1fr;
-    min-width: 720px;
+    grid-template-columns: 130px 1fr;
+    min-width: 860px;
 }
 
 .linha-tempo__eixo { position: relative; height: 24px; font-size: 12px; color: var(--mut); }
+.linha-tempo__eixo .periodo { position: absolute; top: 0; text-align: center; white-space: nowrap; }
+.linha-tempo__eixo b { color: var(--ink); }
+
 .linha-tempo__lab { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); }
+.linha-tempo__lab strong { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
 .linha-tempo__lab small { display: block; color: var(--mut); font-size: 12px; }
-.linha-tempo__trilho { position: relative; min-height: 44px; border-top: 1px solid var(--line); --agora: 0%; }
+
+.linha-tempo__trilho {
+    position: relative;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    --agora: 0%;
+}
 
 .periodo, .faixa, .reserva { position: absolute; }
-.periodo--manha, .faixa--manha, .reserva--manha { left: 0; width: 28.57%; }
-.periodo--tarde, .faixa--tarde, .reserva--tarde { left: 35.71%; width: 35.71%; }
-.periodo--noite, .faixa--noite, .reserva--noite { left: 78.57%; width: 21.43%; }
+.periodo--manha, .faixa--manha, .reserva--manha { left: 1.69%; width: 22.03%; }   /* 07:45–11:00 */
+.periodo--tarde, .faixa--tarde, .reserva--tarde { left: 42.37%; width: 22.03%; }  /* 13:45–17:00 */
+.periodo--noite, .faixa--noite, .reserva--noite { left: 83.05%; width: 15.25%; }  /* 19:45–22:00 */
 
-.faixa { top: 0; bottom: 0; background: var(--bg); opacity: .7; border-radius: 6px; }
+.faixa { top: 4px; bottom: 4px; background: var(--bg); opacity: .7; border-radius: 6px; }
 
 .reserva {
-    top: 4px; height: 28px;
+    top: 4px;
+    height: 28px;
     padding: 0 10px;
-    border: 1px solid; border-radius: 8px;
-    font-size: 12px; text-align: left;
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    cursor: pointer;
+    border: 1px solid;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    z-index: 1;
 }
 
 .agora {
-    position: absolute; top: 0; bottom: 0; left: var(--agora);
-    width: 2px; background: var(--bad); pointer-events: none; z-index: 2;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--agora);
+    width: 2px;
+    background: var(--bad);
+    pointer-events: none;
+    z-index: 2;
 }
 
-.linha-tempo__trilho:first-of-type .agora::before {
+.linha-tempo__trilho--primeiro .agora { top: -24px; }
+
+.linha-tempo__trilho--primeiro .agora::before {
     content: 'agora';
     position: absolute;
-    top: -22px;
-    left: 4px;
+    top: 2px;
+    left: 2px;
+    padding: 0 4px;
+    background: var(--card);
+    border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
+    font-style: italic;
+    line-height: 16px;
     color: var(--bad);
+    white-space: nowrap;
 }
+
+/* estados das reservas (controlados pelo home.js) */
+.s-use, .s-soon { background: var(--oks); border-color: var(--ok); color: var(--ink); }
+.s-wait { background: var(--warns); border-color: var(--warn); color: var(--ink); }
+/* passou da tolerância sem check-in */
+.s-ghost {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 35%, var(--bg-card)) 0 6px, var(--bg) 6px 12px);
+    border-color: var(--warn);
+    color: var(--ink);
+}
+/* período encerrado */
+.s-done { background: transparent; border-color: var(--mut); color: var(--mut); }
+.cf { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); }
+
+/* detalhes da reserva (modal) */
+#dlg-reserva h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.reserva-detalhes { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 14px; }
+.reserva-detalhes dt { color: var(--texto-suave); }
+.reserva-detalhes dd { margin: 0; }
+.reserva-aviso { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-bg); font-size: 14px; }
+.reserva-link { margin-top: 14px; font-size: 14px; }
+.reserva-alunos { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--info-bg); border: 1px solid var(--info); }
+
+/* técnico: laboratório "Em uso" é clicável */
+.linha-tempo__lab.lab-em-uso { cursor: pointer; border-radius: 8px; }
+.linha-tempo__lab.lab-em-uso:hover { background: var(--hover); }
+.linha-tempo__lab.lab-em-uso:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.linha-tempo__lab.lab-em-uso small { color: var(--ok); font-weight: 600; }
+.linha-tempo__lab.lab-em-uso small::after { content: ' · ver detalhes'; font-weight: 400; color: var(--texto-suave); }
+
+/* celular */
+@media (max-width: 820px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+    body > aside, body > nav, body > .side {
+        grid-column: 1; grid-row: 1;
+        position: static; height: auto;
+        flex-direction: row; flex-wrap: wrap; gap: 8px;
+        padding: 10px 14px;
+    }
+    body > header { grid-column: 1; grid-row: 2; padding: 10px 12px; }
+    .layout-principal { grid-column: 1; grid-row: 3; }
+    .painel { padding: 12px; }
+    .indicadores-uso { grid-template-columns: 1fr; }
+}
+
+/* aulas da minha turma (aluno) */
+.aulas-turma { padding: 18px; margin-bottom: 18px; }
+.aulas-turma-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.aulas-turma h2 { margin: 0; font-size: 1.2rem; }
+.aulas-turma-sub { margin: 4px 0 12px; color: var(--texto-suave); font-size: 14px; }
+.aulas-turma-vazio { margin: 10px 0 0; color: var(--texto-suave); }
+.aulas-turma-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.aula-item {
+  display: grid; grid-template-columns: 150px 1fr auto; gap: 14px; align-items: center;
+  padding: 10px 14px; border: 1px solid var(--borda); border-left-width: 4px; border-radius: 12px;
+}
+.aula-data, .aula-info { display: grid; gap: 2px; min-width: 0; }
+.aula-data span, .aula-info span, .aula-info small { color: var(--texto-suave); font-size: 13px; overflow-wrap: anywhere; }
+.aula-estado { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--borda); white-space: nowrap; }
+.aula-hoje { background: var(--info-bg); border-left-color: var(--info); }
+.aula-andamento { border-left-color: var(--ok); background: var(--ok-bg); }
+.aula-concluida { opacity: .6; }
+.aula-pendente { border-left-color: var(--warn); }
+.aula-bloqueada { border-left-color: var(--warn); background: var(--warn-bg); }
+@media (max-width: 720px) { .aula-item { grid-template-columns: 1fr; gap: 6px; } }

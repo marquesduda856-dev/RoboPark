@@ -1,4 +1,7 @@
 
+/* meus_agendamentos.css - página Meus agendamentos. */
+
+/* cor de erro (o fixos.css não tem; mesmo valor usado na agenda.css) */
 :root {
   --erro: #d6333a;
   --erro-bg: #fde8e9;
@@ -19,6 +22,7 @@
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* avisos no topo */
 .aviso {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 12px 16px; margin-bottom: 12px;
@@ -35,6 +39,7 @@
 .aviso-liberada { border-left-color: var(--erro); background: var(--erro-bg); }
 .aviso[hidden] { display: none; }
 
+/* abas */
 .abas { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
 .aba {
   padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: 600; font-size: 14px;
@@ -49,6 +54,7 @@
 }
 .aba.ativa .aba-total { background: rgba(255,255,255,.22); }
 
+/* tabela */
 .rolagem-tabela { overflow-x: auto; }
 .tabela-meus { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
 .tabela-meus th {
@@ -57,6 +63,7 @@
 .tabela-meus td {
   padding: 10px 8px; border-top: 1px solid var(--borda); vertical-align: middle;
 }
+/* data/horário, status e botão não quebram linha; o resto (lab, turma) pode quebrar */
 .tabela-meus .data,
 .tabela-meus .col-acao,
 .tabela-meus .selo,
@@ -68,20 +75,31 @@
 .tabela-meus .col-acao { text-align: right; }
 .tabela-meus .col-acao form { margin: 0; }
 
+/* faixa colorida na lateral da linha */
 .tabela-meus tr.aguardando td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.tabela-meus tr.pendente   td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 .tabela-meus tr.confirmado td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
 .tabela-meus tr.liberada   td:first-child { box-shadow: inset 3px 0 0 var(--erro); }
 
 .linha-vazia td { text-align: center; color: var(--texto-suave); padding: 24px 10px; }
 .linha-vazia[hidden] { display: none; }
 
+/* contagem regressiva do prazo (preenchida pelo JS) */
 .contagem { font-weight: 600; }
 .contagem:empty { display: none; }
 .contagem.urgente { color: var(--erro); }
 
+/* selos de status desta página */
+.selo-pendente      { background: var(--warn-bg); border: 1px dashed var(--warn); }
+.selo-cancelado     { background: transparent;    border-color: var(--erro); color: var(--texto-suave); }
 .selo-aguardando    { background: var(--warn-bg); border-color: var(--warn); }
 .selo-checkin-feito { background: var(--ok-bg);   border-color: var(--ok); }
 .selo-usado         { background: transparent;    border-color: var(--borda); color: var(--texto-suave); }
 .selo-vaga-liberada { background: var(--erro-bg); border-color: var(--erro); }
 
+/* laboratório em uso por mim */
 .aviso-uso { border-left-color: var(--info); background: var(--info-bg); }
+
+/* confirmar / cancelar */
+.acoes-linha { display: inline-flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.tabela-meus .col-acao .sem-cancelar { white-space: normal; max-width: 220px; margin: 6px 0 0 auto; }

@@ -1,3 +1,5 @@
+/* agenda.css - estilos da página Agenda (o resto vem do fixos.css). */
+
 :root {
   --erro: #d6333a;
   --erro-bg: #fde8e9;
@@ -15,6 +17,7 @@
   --erro-bg: #3d1417;
 }
 
+/* mensagens */
 .aviso {
   padding: 10px 14px;
   margin-bottom: 14px;
@@ -48,6 +51,7 @@
   font-size: 13px;
 }
 
+/* layout */
 .agenda-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
@@ -71,6 +75,7 @@
   font-weight: 800;
 }
 
+/* abas por laboratório e legenda */
 .abas {
   display: flex;
   flex-wrap: wrap;
@@ -126,6 +131,12 @@
   color: var(--texto);
 }
 
+.leg-feriado {
+  background: repeating-linear-gradient(135deg, var(--borda) 0 2px, transparent 2px 7px), var(--bg);
+  border-color: var(--texto-suave);
+  color: var(--texto);
+}
+
 .leg-minha {
   background: var(--pri);
   border-color: var(--pri);
@@ -143,6 +154,7 @@
   font-size: 14px;
 }
 
+/* grade da semana */
 .semana-rolagem {
   overflow-x: auto;
   margin-top: 14px;
@@ -204,6 +216,7 @@
   text-align: left;
 }
 
+/* reservas */
 .slot-reserva {
   border: 1px solid var(--borda);
 }
@@ -244,6 +257,11 @@
 
 .rc-pendente {
   background: var(--warn-bg);
+  border: 2px dotted var(--warn);
+}
+
+.rc-aguardando {
+  background: var(--warn-bg);
   border-color: var(--warn);
 }
 
@@ -267,6 +285,7 @@
   border: 2px solid var(--erro);
 }
 
+/* check-in dentro do cartão */
 .form-checkin {
   margin-top: auto;
 }
@@ -285,6 +304,7 @@
   background: var(--hover);
 }
 
+/* período livre (clicável) e período que já passou (listrado) */
 .slot-livre {
   border: 1px dashed var(--borda);
   background: transparent;
@@ -313,6 +333,7 @@ div.slot-livre {
   background: repeating-linear-gradient(135deg, var(--borda) 0 2px, transparent 2px 9px), var(--bg);
 }
 
+/* calendário do mês */
 .cal-titulo {
   display: flex;
   align-items: center;
@@ -383,6 +404,7 @@ div.slot-livre {
   background: var(--pri);
 }
 
+/* resumo da semana */
 .resumo-linha {
   margin-top: 6px;
   font-size: 14px;
@@ -436,6 +458,7 @@ div.slot-livre {
   border-color: var(--warn);
 }
 
+/* próximos horários livres */
 .livres-lista {
   list-style: none;
   margin-top: 8px;
@@ -465,6 +488,9 @@ div.slot-livre {
   font-size: 14px;
 }
 
+/* correção do layout da agenda */
+
+/* área principal */
 main.conteudo > .agenda-layout {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 270px !important;
@@ -473,6 +499,7 @@ main.conteudo > .agenda-layout {
     width: 100%;
 }
 
+/* cartão principal da agenda */
 .agenda-layout > .agenda-principal {
     display: block;
     min-width: 0;
@@ -480,6 +507,7 @@ main.conteudo > .agenda-layout {
     overflow: hidden;
 }
 
+/* painel da direita */
 .agenda-layout > .agenda-lateral {
     display: grid !important;
     grid-template-columns: 1fr;
@@ -488,11 +516,13 @@ main.conteudo > .agenda-layout {
     width: 100%;
 }
 
+/* títulos da lateral */
 .agenda-lateral .cartao {
     min-width: 0;
     width: 100%;
 }
 
+/* grade dos cinco dias */
 .agenda-principal .semana-rolagem {
     display: block;
     width: 100%;
@@ -507,6 +537,7 @@ main.conteudo > .agenda-layout {
     min-width: 720px;
 }
 
+/* cabeçalho dos dias */
 .agenda-principal .semana-dia {
     display: flex;
     align-items: center;
@@ -515,6 +546,7 @@ main.conteudo > .agenda-layout {
     text-decoration: none;
 }
 
+/* identificação dos períodos */
 .agenda-principal .semana-periodo {
     display: flex;
     flex-direction: column;
@@ -522,6 +554,7 @@ main.conteudo > .agenda-layout {
     min-width: 0;
 }
 
+/* cartões de reserva */
 .agenda-principal .slot {
     min-width: 0;
     min-height: 85px;
@@ -534,11 +567,13 @@ main.conteudo > .agenda-layout {
     overflow-wrap: anywhere;
 }
 
+/* botões de disponibilidade */
 .agenda-principal button.slot-livre {
     cursor: pointer;
     font-family: inherit;
 }
 
+/* calendário mensal */
 .agenda-lateral .calendario {
     padding: 16px;
 }
@@ -555,12 +590,14 @@ main.conteudo > .agenda-layout {
     height: 32px;
 }
 
+/* resumo */
 .agenda-lateral .resumo-pilulas {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
 }
 
+/* próximos horários */
 .agenda-lateral .livre-item {
     display: flex;
     align-items: center;
@@ -568,6 +605,7 @@ main.conteudo > .agenda-layout {
     flex-wrap: wrap;
 }
 
+/* telas menores */
 @media (max-width: 1050px) {
     main.conteudo > .agenda-layout {
         grid-template-columns: minmax(0, 1fr) !important;
@@ -595,3 +633,35 @@ main.conteudo > .agenda-layout {
         font-size: 1.7rem;
     }
 }
+
+/* botão "Cancelar" dentro do horário (técnico: qualquer um · professor: só o próprio) */
+.rc-cancelar { margin: 6px 0 0; }
+.rc-cancelar-btn {
+  padding: 3px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  color: var(--erro); background: transparent; border: 1px solid var(--erro); border-radius: 8px;
+}
+.rc-cancelar-btn:hover { background: var(--erro-bg); }
+.rc-sem-cancelar { display: block; margin-top: 6px; font-size: 11px; color: var(--texto-suave); }
+
+/* laboratório bloqueado pelo técnico */
+.slot-bloqueado {
+  display: grid; gap: 2px; align-content: center; padding: 8px; font-size: 12px; text-align: center;
+  color: var(--texto); background: var(--warn-bg); border: 2px dashed var(--warn); border-radius: 10px;
+}
+.slot-bloqueado span { color: var(--texto-suave); overflow-wrap: anywhere; }
+.rc-bloqueio { display: block; margin-top: 6px; font-size: 11px; color: var(--texto-suave); overflow-wrap: anywhere; }
+
+/* nome do laboratório sob o título dos cartões laterais (resumo e próximos livres) */
+.resumo .avisos-legenda,
+.livres .avisos-legenda { margin: 0 0 10px; color: var(--texto-suave); font-size: 13px; }
+
+/* feriado: todos os horários do dia indisponíveis */
+.slot-feriado {
+  display: grid; gap: 2px; align-content: center; padding: 8px; font-size: 12px; text-align: center;
+  color: var(--texto); border: 1px solid var(--texto-suave); border-radius: 10px;
+  background: repeating-linear-gradient(135deg, var(--borda) 0 2px, transparent 2px 9px), var(--bg);
+}
+.slot-feriado { min-width: 0; }
+.slot-feriado strong { font-size: 12px; overflow-wrap: anywhere; }
+.slot-feriado span { color: var(--texto-suave); overflow-wrap: anywhere; }
+.cal-dia.cal-feriado { color: var(--warn); text-decoration: underline dotted; }
