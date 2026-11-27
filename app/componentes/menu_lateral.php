@@ -205,7 +205,7 @@ function renderRodape(): void { ?>
 <link rel="stylesheet" href="css/ajuda.css">
 <?php require __DIR__ . '/modal_ajuda.php'; ?>
 
-<link rel="stylesheet" href="css/perfil.css">
+<link rel="stylesheet" href="css/perfil.css?v=<?= @filemtime(__DIR__ . '/../css/perfil.css') ?>">
 <?php require __DIR__ . '/modal_perfil.php'; ?>
 
 <script src="js/fixos.js" defer></script>

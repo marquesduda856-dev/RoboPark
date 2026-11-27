@@ -63,7 +63,6 @@ $ehTecnico   = mb_strtolower($perfilAtual) === 'técnico' || mb_strtolower($perf
         <footer class="modal-rodape">
             <button type="button" class="btn-secundario" data-fechar="dlg-perfil">Fechar</button>
             <?php if (perfilAtual() !== 'Visitante'): ?>
-                <a class="btn-secundario" href="alterar_senha.php" style="text-decoration:none">Alterar senha</a>
                 <button type="button" class="btn-primario" data-fechar="dlg-perfil" data-abrir="dlg-perfil-editar">Editar perfil</button>
             <?php endif; ?>
         </footer>
@@ -138,6 +137,11 @@ $ehTecnico   = mb_strtolower($perfilAtual) === 'técnico' || mb_strtolower($perf
                     <?php endif; ?>
                 </small>
             <?php endif; ?>
+
+            <div class="form-grupo form-grupo-senha">
+                <label>Senha</label>
+                <a class="btn-secundario btn-alterar-senha" href="alterar_senha.php">Alterar senha</a>
+            </div>
 
             <footer class="modal-rodape">
                 <button type="button" class="btn-secundario" data-fechar="dlg-perfil-editar">Cancelar</button>

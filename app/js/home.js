@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (small && slug) {
         small.textContent = fechado ? `Indisponível (${fechado})` : (labsOcupados.has(slug) ? 'Em uso agora' : 'Livre agora');
       }
-      // técnico: laboratório "Em uso" abre os detalhes da reserva (inclui a faixa de alunos)
+      // laboratório "Em uso" abre os detalhes da reserva (todos os perfis; a faixa de alunos e o check-in seguem as regras de cada perfil)
       if (slug && labEl.dataset.clicavel === '1') {
         const tpl = reservaDoLab[slug];
         if (labsOcupados.has(slug) && tpl) {
@@ -177,6 +177,31 @@ document.addEventListener('click', (e) => {
 
   corpo.replaceChildren(modelo.content.cloneNode(true));
   if (!dlg.open) dlg.showModal();
+});
+
+/* foto do responsável: clique para ampliar */
+document.addEventListener('click', (e) => {
+  const botao = e.target.closest('[data-ampliar-foto]');
+  const dlg   = document.getElementById('dlg-foto-resp');
+  if (!botao || !dlg) return;
+
+  const caixa   = document.getElementById('foto-resp-grande');
+  const nome    = (botao.dataset.nome || '').trim();
+  const inicial = botao.textContent.trim() || nome.replace(/^profa?\.?\s+/i, '').charAt(0).toUpperCase();
+  const miniatura = botao.querySelector('img');
+
+  caixa.textContent = '';
+  if (miniatura) {
+    const img = document.createElement('img');
+    img.alt = '';   // alt vazio: se a foto falhar, não aparece texto dentro do círculo
+    img.addEventListener('error', () => { caixa.textContent = inicial; }, { once: true });
+    img.src = miniatura.src;   // já leva o código da aba (?t=…), senão foto.php responde 403
+    caixa.appendChild(img);
+  } else {
+    caixa.textContent = inicial;
+  }
+  document.getElementById('foto-resp-nome').textContent = nome;
+  dlg.showModal();
 });
 
 /* teclado: Enter/Espaço abrem o laboratório "Em uso" */

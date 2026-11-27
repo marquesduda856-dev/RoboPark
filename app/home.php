@@ -8,7 +8,7 @@ exigirLogin();
 $paginaAtual = 'inicio';
 $podeAgendar = podeAgendar();
 $ehGestor    = ehGestor();
-$ehTecnico   = ehTecnico();   // só o técnico vê a quantidade de alunos e abre o laboratório "Em uso"
+$ehTecnico   = ehTecnico();   // só o técnico vê a quantidade de alunos na sala
 $meuId       = usuarioId();
 
 $hojeYmd = date('Y-m-d');
@@ -70,6 +70,48 @@ function checkinFeito(array $r): bool {
     return !empty($r['checkin_feito'] ?? $r['checkin'] ?? $r['ci'] ?? false);
 }
 
+/* responsável pela reserva: foto de perfil (ampliável) e quem pode ver o check-in */
+require_once __DIR__ . '/logica/usuarios.php';
+require_once __DIR__ . '/logica/fotos_semente.php';   // fotoUrlDoUsuario()
+
+// "Prof. William Reis" e "william reis" viram a mesma chave
+function chaveNomeResp(string $nome): string {
+    $n = mb_strtolower(trim($nome));
+    $n = preg_replace('/^profa?\.?\s+/u', '', $n) ?? $n;
+    $n = strtr($n, ['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','é'=>'e','ê'=>'e','í'=>'i','ó'=>'o','ô'=>'o','õ'=>'o','ú'=>'u','ç'=>'c']);
+    return trim((string)preg_replace('/\s+/u', ' ', $n));
+}
+
+$respPorId = $respPorEmail = $respPorNome = [];
+try {
+    foreach (pdoUsuarios()->query("SELECT id, nome, email, foto_perfil FROM usuarios WHERE perfil IN ('Professor', 'Técnico')")->fetchAll() as $u) {
+        $respPorId[(int)$u['id']] = $respPorEmail[mb_strtolower($u['email'])] = $respPorNome[chaveNomeResp($u['nome'])] = $u;
+    }
+} catch (Throwable $e) {
+    error_log('LabSchedule home (responsáveis): ' . $e->getMessage());
+}
+
+// conta do responsável: pelo id do dono, pelo e-mail do dono ou (turma fixa) pelo nome
+function contaDoResponsavel(array $r): ?array {
+    global $respPorId, $respPorEmail, $respPorNome;
+    if (!empty($r['usuario_id']) && isset($respPorId[(int)$r['usuario_id']])) return $respPorId[(int)$r['usuario_id']];
+    $dono = mb_strtolower((string)($r['dono'] ?? ''));
+    if ($dono !== '' && isset($respPorEmail[$dono])) return $respPorEmail[$dono];
+    return $respPorNome[chaveNomeResp((string)($r['resp'] ?? ''))] ?? null;
+}
+
+// agendamento do professor logado (dele no banco ou turma fixa em nome dele)
+function reservaEhMinha(array $r, ?array $conta): bool {
+    if (($r['origem'] ?? '') === 'banco' && ($r['dono'] ?? '') !== '' && $r['dono'] === usuarioId()) return true;
+    return $conta !== null && (int)$conta['id'] === (int)($_SESSION['uid'] ?? 0);
+}
+
+// check-in: técnico vê em todas · professor só na própria reserva · aluno nunca
+function podeVerCheckin(array $r, ?array $conta): bool {
+    if (ehTecnico()) return true;
+    return perfilAtual() === 'Professor' && reservaEhMinha($r, $conta);
+}
+
 // mesma regra do home.js, para a página já abrir com as cores certas
 function estadoReserva(array $r, int $agora): string {
     [$ini, $fim] = LIMITES_PERIODO[$r['periodo']];
@@ -90,7 +132,7 @@ function estadoReserva(array $r, int $agora): string {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/fixos.css">
-    <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/home.css?v=<?= @filemtime(__DIR__ . '/css/home.css') ?>">
     <link rel="stylesheet" href="css/agendamento.css?v=4">   <!-- estilo do modal "Novo agendamento" -->
 </head>
 <body>
@@ -237,7 +279,7 @@ function estadoReserva(array $r, int $agora): string {
                         foreach (['m', 't', 'n'] as $k) $maxEmpilhadas = max($maxEmpilhadas, count($porLab[$slug][$k] ?? []));
                         $altura = 8 + $maxEmpilhadas * 32 + 4;
                     ?>
-                        <div class="linha-tempo__lab"<?= $ehTecnico ? ' data-clicavel="1"' : '' ?>>
+                        <div class="linha-tempo__lab" data-clicavel="1">
                             <strong><?= e($nomeLab) ?></strong>
                             <small><?= $fechadoHoje ? 'Indisponível (' . $rotuloFechado . ')' : (isset($emUsoAgora[$slug]) ? 'Em uso agora' : 'Livre agora') ?></small>
                         </div>
@@ -251,6 +293,9 @@ function estadoReserva(array $r, int $agora): string {
                                 foreach ($lista as $i => $r):
                                     $conflito = !empty($r['conflito']) || count($lista) > 1;
                                     $idTpl = 'tpl-res-' . e($slug . '-' . $chave . '-' . $i);
+                                    $contaResp = contaDoResponsavel($r);
+                                    $fotoResp  = $contaResp ? fotoUrlDoUsuario($contaResp) : '';
+                                    $verCheckin = podeVerCheckin($r, $contaResp);
                                 ?>
                                     <button type="button"
                                             class="reserva reserva--<?= CLASSE_PERIODO[$chave] ?> <?= estadoReserva($r, $agoraSimulado) ?><?= $conflito ? ' cf' : '' ?>"
@@ -264,15 +309,28 @@ function estadoReserva(array $r, int $agora): string {
                                     <template id="<?= $idTpl ?>">
                                         <h2>
                                             <?= e($r['turma']) ?>
-                                            <span class="selo <?= checkinFeito($r) ? 'selo-disponivel' : 'selo-manutencao' ?>"><?= checkinFeito($r) ? 'Check-in feito' : 'Check-in pendente' ?></span>
+                                            <?php if ($verCheckin): ?>
+                                                <span class="selo <?= checkinFeito($r) ? 'selo-disponivel' : 'selo-manutencao' ?>"><?= checkinFeito($r) ? 'Check-in feito' : 'Check-in pendente' ?></span>
+                                            <?php endif; ?>
                                         </h2>
                                         <dl class="reserva-detalhes">
                                             <dt>Laboratório</dt><dd><?= e($nomeLab) ?></dd>
                                             <dt>Período</dt><dd><?= e(PERIODOS[$chave]['rotulo'] ?? $chave) ?></dd>
                                             <?php if (!empty($r['resp'])): ?>
-                                                <dt>Responsável</dt><dd><?= e($r['resp']) ?></dd>
+                                                <dt>Responsável</dt>
+                                                <dd class="reserva-resp">
+                                                    <button type="button" class="reserva-resp-foto" data-ampliar-foto data-nome="<?= e($r['resp']) ?>"
+                                                            title="Ampliar foto" aria-label="Ampliar a foto de <?= e($r['resp']) ?>">
+                                                        <?php if ($fotoResp !== ''): ?>
+                                                            <img src="<?= e($fotoResp) ?>" alt="">
+                                                        <?php else: ?>
+                                                            <span aria-hidden="true"><?= e(mb_strtoupper(mb_substr(trim(preg_replace('/^profa?\.?\s+/ui', '', $r['resp'])), 0, 1))) ?></span>
+                                                        <?php endif; ?>
+                                                    </button>
+                                                    <span><?= e($r['resp']) ?></span>
+                                                </dd>
                                             <?php endif; ?>
-                                            <?php if (!empty($r['checkin_em'])): ?>
+                                            <?php if ($verCheckin && !empty($r['checkin_em'])): ?>
                                                 <dt>Check-in</dt><dd><?= e(date('H:i', strtotime($r['checkin_em']))) ?></dd>
                                             <?php endif; ?>
                                             <?php if ($ehTecnico): ?>
@@ -305,7 +363,17 @@ function estadoReserva(array $r, int $agora): string {
     </div>
 </dialog>
 
+<dialog id="dlg-foto-resp" class="modal" aria-label="Foto do responsável">
+    <div class="modal-corpo foto-resp-corpo">
+        <div class="foto-resp-grande" id="foto-resp-grande"></div>
+        <h3 id="foto-resp-nome"></h3>
+        <form method="dialog" class="modal-acoes">
+            <button class="btn-secundario">Fechar</button>
+        </form>
+    </div>
+</dialog>
+
 <?php if ($podeAgendar) require __DIR__ . '/componentes/modal_agendamento.php'; ?>   <!-- modal aberto pelo botão "+ Novo agendamento" -->
-<script src="js/home.js" defer></script>
+<script src="js/home.js?v=<?= @filemtime(__DIR__ . '/js/home.js') ?>" defer></script>
 </body>
 </html>
