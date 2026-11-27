@@ -142,3 +142,18 @@
     form.addEventListener('input', () => avisoSenha(form));
   });
 })();
+
+/* atualiza a lista sozinha quando outro técnico mexe nas contas (pedido de exclusão, aprovação etc.), sem apertar F5 */
+(() => {
+  let versao = null;
+  document.addEventListener('labschedule:atualizado', (e) => {
+    const nova = e.detail && e.detail.perfis_versao;
+    if (!nova) return;
+    if (versao === null) { versao = nova; return; }   // primeira leitura: só guarda
+    if (nova === versao) return;
+    // não recarrega com janela aberta ou enquanto a pessoa digita; tenta de novo na próxima leitura (8 s)
+    const digitando = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    if (document.querySelector('dialog[open]') || digitando) return;
+    location.reload();
+  });
+})();

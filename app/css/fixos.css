@@ -460,3 +460,18 @@ dialog.modal.modal-largo { width: min(680px, calc(100vw - 24px)); }
 .plantao-status.plantao-on  { border-left-color: var(--ok);   background: var(--ok-bg); }
 .plantao-status.plantao-off { border-left-color: var(--warn); background: var(--warn-bg); }
 .plantao-status small { color: var(--texto-suave); }
+
+/* celular: o menu lateral vira uma faixa só de ícones e o conteúdo ganha a largura da tela */
+@media (max-width: 760px) {
+  :root { --nav-largura: 64px; }
+  .nav-lateral { padding: 12px 6px; gap: 14px; align-items: center; overflow-y: auto; }
+  .nav-marca div { display: none; }
+  .nav-marca img { width: 44px; height: 44px; }
+  .nav-menu { width: 100%; }
+  .nav-menu a { position: relative; justify-content: center; gap: 0; padding: 11px 0; font-size: 0; }   /* esconde o texto, deixa o ícone */
+  .nav-menu a > span:first-child { flex: 0 0 auto; width: auto; font-size: 20px; }
+  .nav-menu .menu-badge { position: absolute; top: 2px; right: 2px; margin: 0; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+  .nav-rodape { display: none; }   /* Ajuda e Privacidade continuam no rodapé da página */
+  .conteudo { padding: 14px 12px 20px; }
+  .conteudo-cabecalho h1 { font-size: 1.6rem; }
+}
